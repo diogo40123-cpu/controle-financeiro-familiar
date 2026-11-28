@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import {
-  Activity, CalendarDays, Gauge, ChartColumn, CreditCard, House, LayoutDashboard, List, LogOut, Menu,
+  Activity, CalendarDays, FileDown, Gauge, ChartColumn, CreditCard, House, LayoutDashboard, List, LogOut, Menu,
   Moon, PiggyBank, Plus, RotateCcwClock, Settings, Sun, Tags, Target, TrendingUp, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
@@ -35,6 +35,7 @@ export const NAV: { grupo: string; itens: NavItem[] }[] = [
     { to: '/projecoes', label: 'Projeções', icon: TrendingUp },
     { to: '/relatorios', label: 'Relatórios', icon: ChartColumn },
     { to: '/saude-financeira', label: 'Saúde financeira', icon: Activity },
+    { to: '/exportar', label: 'Exportar', icon: FileDown },
   ]},
   { grupo: 'Ajustes', itens: [
     { to: '/categorias', label: 'Categorias', icon: Tags },

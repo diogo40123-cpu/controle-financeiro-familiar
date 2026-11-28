@@ -26,7 +26,8 @@ Controle financeiro familiar para um casal (Titular e Cônjuge). Moeda em real, 
 | **Objetivos** | <ul><li>Quanto guardar por mês para chegar no prazo.</li><li>Previsão de quando a meta será atingida no ritmo atual.</li><li>Comemoração ao bater a meta.</li></ul> |
 | **Projeções** | <ul><li>Três cenários, com valores nominais e reais.</li><li>Prazos: fim do ano, ano que vem, 5, 10, 20 anos e personalizado.</li><li>Simulador "e se?".</li><li>Fluxo de caixa de 12 meses.</li></ul> |
 | **Saúde financeira** | <ul><li>Nota de 0 a 100 e o que pesou nela.</li><li>Categorias que mais cresceram.</li><li>Alertas automáticos (luz, assinaturas, delivery, cobrança em duplicidade, gastos fixos).</li><li>Regra 50/30/20.</li><li>Plano de corte simulado.</li><li>Dicas por categoria.</li><li>Resumo do mês.</li></ul> |
-| **Dados** | <ul><li>Exportação para Excel/CSV.</li><li>Impressão ou PDF.</li><li>Backup e restauração em JSON.</li><li>Backup automático diário no banco.</li><li>Notificações.</li><li>Primeiro acesso guiado.</li></ul> |
+| **Exportar** | <ul><li>Aba própria para exportar tudo em **Excel (.xlsx)**, **Word (.docx)** e **PDF**.</li><li>Você escolhe o período e as seções: resumo, categorias, lançamentos, rendas, cartões, contas, orçamentos, investimentos, objetivos e saúde financeira.</li><li>Respeita a visão Minha/Cônjuge/Família.</li></ul> |
+| **Dados** | <ul><li>CSV do mês em Lançamentos.</li><li>Impressão ou PDF de qualquer tela.</li><li>Backup e restauração em JSON.</li><li>Backup automático diário no banco.</li><li>Notificações.</li><li>Primeiro acesso guiado.</li></ul> |
 
 Nenhuma taxa de mercado (CDI, Selic, IPCA) fica fixa no código:
 - elas vêm do Banco Central, da AwesomeAPI (dólar), da brapi (B3 e Ibovespa) ou da CoinGecko (cripto);

@@ -31,6 +31,7 @@ const Categorias = lazy(() => import('@/pages/Categorias'))
 const Configuracoes = lazy(() => import('@/pages/Configuracoes'))
 const Historico = lazy(() => import('@/pages/Historico'))
 const BoasVindas = lazy(() => import('@/pages/BoasVindas'))
+const Exportar = lazy(() => import('@/pages/Exportar'))
 const EmBreve = lazy(() => import('@/pages/EmBreve'))
 
 /** Só deixa passar quem está logado E ligado a uma família. */
@@ -87,6 +88,7 @@ const router = createBrowserRouter([
       { path: '/objetivos', element: <Objetivos /> },
       { path: '/projecoes', element: <Projecoes /> },
       { path: '/saude-financeira', element: <SaudeFinanceira /> },
+      { path: '/exportar', element: <Exportar /> },
       ...futuras.map((i) => ({ path: i.to, element: <EmBreve titulo={i.label} etapa={i.etapa!} /> })),
       { path: '*', element: <Navigate to="/" replace /> },
     ],
