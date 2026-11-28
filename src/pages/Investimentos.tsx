@@ -172,7 +172,7 @@ function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: 
             <div key={n} className="rounded-2xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
               <p className="text-sm text-slate-500">{n} no período</p>
               <p className="mt-1 text-xl font-bold tabular-nums">{x.pct != null ? `${x.pct.toFixed(2).replace('.', ',')}%` : '—'}</p>
-              {x.pct != null && rentCarteira != null ? <p className="text-xs text-slate-500">carteira {rentCarteira >= x.pct ? 'acima' : 'abaixo'} em {Math.abs(rentCarteira - x.pct).toFixed(2).replace('.', ',')} p.p.</p> : <p className="text-xs text-slate-500">{n === 'Ibovespa' ? 'informe na aba Índices' : 'atualize na aba Índices'}</p>}
+              {x.pct != null && rentCarteira != null ? <p className="text-xs text-slate-500">carteira {rentCarteira >= x.pct ? 'acima' : 'abaixo'} em {Math.abs(rentCarteira - x.pct).toFixed(2).replace('.', ',')} p.p.</p> : <p className="text-xs text-slate-500">{rates.some((r) => r.code === (n === 'Ibovespa' ? 'IBOV' : n)) ? 'índice do período ainda não publicado' : n === 'Ibovespa' ? 'informe na aba Índices e taxas' : 'busque na aba Índices e taxas'}</p>}
             </div>
           ))}
         </div>
@@ -233,7 +233,7 @@ function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: 
             <ul className="space-y-3 text-sm" data-testid="aportes-mes">
               {mensal.map((m) => (
                 <li key={m.mes}>
-                  <p className="font-semibold capitalize">{mesLongo(m.mes)}: {formatBRL(m.totalCents)}</p>
+                  <p className="font-semibold">{mesLongo(m.mes).replace(/^./, (c) => c.toUpperCase())}: {formatBRL(m.totalCents)}</p>
                   <ul className="text-xs text-slate-600 dark:text-slate-400">
                     {m.itens.map(({ mov, asset }) => (
                       <li key={mov.id}>{formatBRL(mov.amount_cents + mov.fees_cents)} em {asset?.name}{asset && descricaoTaxa(asset) && !asset.name.includes(descricaoTaxa(asset)) ? ` ${descricaoTaxa(asset)}` : ''}{asset?.broker ? `, ${asset.broker}` : ''}{asset?.maturity_on ? `, vencimento ${formatDate(asset.maturity_on)}` : ''}</li>

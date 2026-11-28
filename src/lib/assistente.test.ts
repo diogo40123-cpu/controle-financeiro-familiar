@@ -39,6 +39,15 @@ describe('maioresCrescimentos', () => {
   })
 })
 
+describe('meses antes do início do uso', () => {
+  it('não entram na média como zero', () => {
+    // só há dados desde setembro: a média de 3 meses de outubro usa só setembro
+    const r = maioresCrescimentos([tx('2026-10-05', 30000, 'luz'), tx('2026-09-05', 20000, 'luz')], cats, '2026-10')
+    expect(r[0].media3).toBe(20000)
+    expect(r[0].var3).toBe(50)
+  })
+})
+
 describe('alertas', () => {
   const base = { cats, regras: [] as RecurringRule[], mesRef: '2026-10', rendaMedia: 1000000, fixosMensais: 0, limites: limitesPadrao() }
   it('luz subiu e o consumo também', () => {

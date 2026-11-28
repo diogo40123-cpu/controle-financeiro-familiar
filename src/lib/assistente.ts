@@ -28,6 +28,11 @@ export const limitesPadrao = (l?: Partial<Limites> | null): Limites => ({
 
 const mesDe = (iso: string) => iso.slice(0, 7)
 const mesesAntes = (mes: string, n: number) => Array.from({ length: n }, (_, k) => format(addMonths(parseISO(`${mes}-01`), -(k + 1)), 'yyyy-MM'))
+/** Meses de comparação, ignorando os anteriores ao início do uso (sem nenhum lançamento). */
+function mesesComDados(txs: TxA[], meses: string[]) {
+  const primeiro = txs.reduce((m, t) => (mesDe(t.occurred_on) < m ? mesDe(t.occurred_on) : m), '9999-99')
+  return meses.filter((m) => m >= primeiro)
+}
 
 /** Soma por mês e kind. */
 function somaMes(txs: TxA[], mes: string, kind: 'receita' | 'despesa', filtro?: (t: TxA) => boolean) {
@@ -89,7 +94,7 @@ export interface Crescimento { id: string; atual: number; media3: number; media6
 /** Top categorias que mais cresceram no mês de referência contra as médias de 3 e 6 meses anteriores. */
 export function maioresCrescimentos(txs: TxA[], cats: Category[], mesRef: string, n = 5): Crescimento[] {
   const pai = paiDe(cats)
-  const m3 = mesesAntes(mesRef, 3), m6 = mesesAntes(mesRef, 6)
+  const m3 = mesesComDados(txs, mesesAntes(mesRef, 3)), m6 = mesesComDados(txs, mesesAntes(mesRef, 6))
   const ids = [...new Set(txs.filter((t) => t.kind === 'despesa').map((t) => pai(t.category_id)))]
   return ids.map((id) => {
     const f = (t: TxA) => pai(t.category_id) === id
@@ -119,7 +124,7 @@ const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().normalize
 export function alertas(e: EntradaAlertas): Alerta[] {
   const out: Alerta[] = []
   const { txs, cats, regras, mesRef } = e
-  const m3 = mesesAntes(mesRef, 3)
+  const m3 = mesesComDados(txs, mesesAntes(mesRef, 3))
   const porNome = (nome: string) => new Set(cats.filter((c) => c.name === nome || cats.find((p) => p.id === c.parent_id)?.name === nome).map((c) => c.id))
 
   // Luz, água e combustível: subiu contra a média? E o consumo?
@@ -157,7 +162,8 @@ export function alertas(e: EntradaAlertas): Alerta[] {
   }
 
   // Cobrança em duplicidade: mesma descrição e valor no mesmo mês (fora parcelas), ou 2 recorrências iguais
-  const recentes = txs.filter((t) => t.kind === 'despesa' && !t.installment_total && mesDe(t.occurred_on) >= m3[m3.length - 1] && norm(t.description))
+  const desdeDup = mesesAntes(mesRef, 3)[2]
+  const recentes = txs.filter((t) => t.kind === 'despesa' && !t.installment_total && mesDe(t.occurred_on) >= desdeDup && norm(t.description))
   const chaves = new Map<string, TxA[]>()
   recentes.forEach((t) => { const k = `${mesDe(t.occurred_on)}|${norm(t.description)}|${t.amount_cents}`; chaves.set(k, [...(chaves.get(k) ?? []), t]) })
   const dup = [...chaves.entries()].filter(([, l]) => l.length > 1)
