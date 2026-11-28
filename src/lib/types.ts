@@ -25,6 +25,7 @@ export interface UserSettings {
   theme: 'system' | 'light' | 'dark'
   idle_timeout_minutes: number
   default_view: ViewMode
+  onboarded: boolean
 }
 
 export interface Category {

@@ -1,34 +1,42 @@
-import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router'
+import { lazy, Suspense } from 'react'
+import { Navigate, Outlet, RouterProvider, createBrowserRouter, useLocation } from 'react-router'
 import { useAuth } from '@/auth/AuthProvider'
 import { ViewProvider } from '@/auth/ViewContext'
+import { AppShell, NAV } from '@/components/AppShell'
 import { TxEditorProvider } from '@/components/TxEditor'
 import { RecurringBootstrap } from '@/components/RecurringBootstrap'
-import { AppShell, NAV } from '@/components/AppShell'
+import { NotificacoesBootstrap } from '@/components/NotificacoesBootstrap'
+import { BloqueioApp } from '@/components/BloqueioApp'
+import { OfflineBanner } from '@/components/OfflineBanner'
 import { Alert, Button, Spinner } from '@/components/ui'
 import { AuthLayout } from '@/pages/AuthLayout'
 import Login from '@/pages/Login'
 import RecuperarSenha from '@/pages/RecuperarSenha'
 import NovaSenha from '@/pages/NovaSenha'
 import Inicio from '@/pages/Inicio'
-import Categorias from '@/pages/Categorias'
-import Configuracoes from '@/pages/Configuracoes'
-import Historico from '@/pages/Historico'
-import EmBreve from '@/pages/EmBreve'
-import Lancamentos from '@/pages/Lancamentos'
-import Rendas from '@/pages/Rendas'
-import Despesas from '@/pages/Despesas'
-import Cartoes from '@/pages/Cartoes'
-import Contas from '@/pages/Contas'
-import Orcamentos from '@/pages/Orcamentos'
-import Relatorios from '@/pages/Relatorios'
-import Investimentos from '@/pages/Investimentos'
-import Objetivos from '@/pages/Objetivos'
-import Projecoes from '@/pages/Projecoes'
-import SaudeFinanceira from '@/pages/SaudeFinanceira'
+
+// Telas carregadas sob demanda (o app abre mais rápido, principalmente no celular)
+const Lancamentos = lazy(() => import('@/pages/Lancamentos'))
+const Rendas = lazy(() => import('@/pages/Rendas'))
+const Despesas = lazy(() => import('@/pages/Despesas'))
+const Cartoes = lazy(() => import('@/pages/Cartoes'))
+const Contas = lazy(() => import('@/pages/Contas'))
+const Orcamentos = lazy(() => import('@/pages/Orcamentos'))
+const Relatorios = lazy(() => import('@/pages/Relatorios'))
+const Investimentos = lazy(() => import('@/pages/Investimentos'))
+const Objetivos = lazy(() => import('@/pages/Objetivos'))
+const Projecoes = lazy(() => import('@/pages/Projecoes'))
+const SaudeFinanceira = lazy(() => import('@/pages/SaudeFinanceira'))
+const Categorias = lazy(() => import('@/pages/Categorias'))
+const Configuracoes = lazy(() => import('@/pages/Configuracoes'))
+const Historico = lazy(() => import('@/pages/Historico'))
+const BoasVindas = lazy(() => import('@/pages/BoasVindas'))
+const EmBreve = lazy(() => import('@/pages/EmBreve'))
 
 /** Só deixa passar quem está logado E ligado a uma família. */
 function RequireAuth() {
-  const { session, loading, me, signOut } = useAuth()
+  const { session, loading, me, settings, signOut } = useAuth()
+  const location = useLocation()
   if (loading) return <Spinner />
   if (!session) return <Navigate to="/login" replace />
   if (!me) {
@@ -39,17 +47,20 @@ function RequireAuth() {
       </AuthLayout>
     )
   }
+  if (settings && !settings.onboarded && location.pathname !== '/boas-vindas') return <Navigate to="/boas-vindas" replace />
   return (
     <ViewProvider>
       <TxEditorProvider>
+        <BloqueioApp />
         <RecurringBootstrap />
-        <AppShell><Outlet /></AppShell>
+        <NotificacoesBootstrap />
+        <OfflineBanner />
+        <AppShell><Suspense fallback={<Spinner />}><Outlet /></Suspense></AppShell>
       </TxEditorProvider>
     </ViewProvider>
   )
 }
 
-// Telas das próximas etapas viram "Em construção" automaticamente.
 const futuras = NAV.flatMap((g) => g.itens).filter((i) => i.etapa)
 
 const router = createBrowserRouter([
@@ -60,6 +71,7 @@ const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       { path: '/', element: <Inicio /> },
+      { path: '/boas-vindas', element: <BoasVindas /> },
       { path: '/categorias', element: <Categorias /> },
       { path: '/configuracoes', element: <Configuracoes /> },
       { path: '/historico', element: <Historico /> },

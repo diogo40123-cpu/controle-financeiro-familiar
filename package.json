@@ -13,11 +13,15 @@
     "links:senha": "node scripts/gerar-links-senha.mjs",
     "testar:seguranca": "node scripts/testar-seguranca.mjs",
     "test:e2e": "playwright test",
-    "test:tudo": "vitest run && node scripts/testar-seguranca.mjs && playwright test"
+    "test:tudo": "vitest run && node scripts/testar-seguranca.mjs && playwright test",
+    "backup:baixar": "node scripts/baixar-backup.mjs",
+    "db:push": "bash scripts/db-push.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
+    "@tanstack/query-sync-storage-persister": "^5.108.4",
     "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query-persist-client": "^5.108.4",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.83.0",
@@ -37,6 +41,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }

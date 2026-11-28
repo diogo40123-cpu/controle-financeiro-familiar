@@ -22,6 +22,8 @@ import {
 } from '@/lib/txService'
 import { PAYMENT_METHODS, REIMBURSEMENT_STATUS, type Category, type PaymentMethod, type Tx, type TxKind } from '@/lib/types'
 import { cn } from '@/lib/cn'
+import { ehErroDeRede, enfileirar, podeFicarOffline } from '@/lib/offline'
+import { validarDraft } from '@/lib/txService'
 import { Alert, Button, Input, Modal, Select, Switch } from './ui'
 import { CardSelect, CategorySelect, MoneyInput, OwnerButtons, OwnerSelect } from './finance'
 import { CategoryIcon } from './CategoryBadge'
@@ -84,7 +86,7 @@ export function TxEditorProvider({ children }: { children: ReactNode }) {
 // Formulário completo
 // ---------------------------------------------------------------------
 function TxForm({ initial, onClose }: { initial: TxDraft; onClose: () => void }) {
-  const { household } = useAuth()
+  const { household, session } = useAuth()
   const { data: cats = [] } = useCategories()
   const { data: cards = [] } = useCards()
   const { data: vehicles = [] } = useVehicles()
@@ -135,7 +137,9 @@ function TxForm({ initial, onClose }: { initial: TxDraft; onClose: () => void })
       await refresh()
       onClose()
     } catch (e) {
-      setErro(mensagemErro(e))
+      // sem internet: guarda para enviar depois (lançamentos simples)
+      if (ehErroDeRede(e) && podeFicarOffline(d) && !validarDraft(d) && session) { enfileirar(session.user.id, d); onClose(); return }
+      setErro(ehErroDeRede(e) && !podeFicarOffline(d) ? 'Sem internet. Comprovante, parcelado e recorrente precisam de conexão.' : mensagemErro(e))
     } finally {
       setSalvando(false)
     }
@@ -314,7 +318,7 @@ function Field2({ label, children }: { label: string; children: ReactNode }) {
 // Lançamento rápido: valor → categoria → dono → pronto
 // ---------------------------------------------------------------------
 function QuickAdd({ onClose, onMore }: { onClose: () => void; onMore: (d: TxDraft) => void }) {
-  const { household, me } = useAuth()
+  const { household, me, session } = useAuth()
   const { data: cats = [] } = useCategories()
   const refresh = useRefreshFinance()
   const [passo, setPasso] = useState<1 | 2 | 3>(1)
@@ -348,7 +352,10 @@ function QuickAdd({ onClose, onMore }: { onClose: () => void; onMore: (d: TxDraf
       await salvarLancamento(d, household.id)
       await refresh()
       onClose()
-    } catch (e) { setErro(mensagemErro(e)) } finally { setSalvando(false) }
+    } catch (e) {
+      if (ehErroDeRede(e) && podeFicarOffline(d) && session) { enfileirar(session.user.id, d); onClose(); return }
+      setErro(mensagemErro(e))
+    } finally { setSalvando(false) }
   }
 
   return (

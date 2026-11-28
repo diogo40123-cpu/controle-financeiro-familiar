@@ -31,7 +31,7 @@ export default async function globalSetup() {
   // categorias criadas pelos testes
   await admin.from('categories').delete().eq('household_id', hh).like('name', 'E2E%')
   await admin.from('audit_log').delete().eq('household_id', hh)
-  ok(await admin.from('user_settings').update({ idle_timeout_minutes: 30, theme: 'light', default_view: 'familia' }).in('user_id', (adultos ?? []).map((a) => a.user_id)), 'preferências')
+  ok(await admin.from('user_settings').update({ idle_timeout_minutes: 30, theme: 'light', default_view: 'familia', onboarded: true }).in('user_id', (adultos ?? []).map((a) => a.user_id)), 'preferências')
   const { data: arquivos } = await admin.storage.from('comprovantes').list(hh)
   if (arquivos?.length) await admin.storage.from('comprovantes').remove(arquivos.map((a) => `${hh}/${a.name}`))
 

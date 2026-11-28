@@ -6,7 +6,7 @@ import { relatorioIR } from '@/lib/investimentos'
 import { formatBRL } from '@/lib/money'
 import { formatDate } from '@/lib/dates'
 import { classLabel } from '@/lib/types'
-import { Alert, Card, Select } from '@/components/ui'
+import { Alert, Card, ImprimirBotao, Select } from '@/components/ui'
 import { mesLongo } from '@/components/charts'
 
 const TIPOS: Record<string, string> = { dividendo: 'Dividendos', jcp: 'JCP', rendimento: 'Rendimentos (FII)', juros: 'Juros', amortizacao: 'Amortização', outro: 'Outros' }
@@ -22,9 +22,12 @@ export function IRPanel() {
       <div className="flex items-center justify-between">
         <Alert tone="warning">Ajuda para organizar a declaração. <strong>Confira sempre com o informe de rendimentos da corretora e do banco.</strong></Alert>
       </div>
+      <div className="flex items-center gap-2">
       <Select aria-label="Ano" className="w-32" value={ano} onChange={(e) => setAno(e.target.value)}>
         {[anoAtual, anoAtual - 1, anoAtual - 2, anoAtual - 3].map((a) => <option key={a} value={a}>{a}</option>)}
       </Select>
+      <ImprimirBotao titulo={`Investimentos IR ${ano}`} />
+      </div>
 
       <Card>
         <h2 className="mb-2 font-semibold">Proventos recebidos em {ano}</h2>

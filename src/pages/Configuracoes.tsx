@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { supabase, mensagemErro } from '@/lib/supabase'
 import type { Member, UserSettings, ViewMode } from '@/lib/types'
 import { Alert, Button, Card, Input, Modal, PageHeader, Select, Switch } from '@/components/ui'
+import { BloqueioCard, DadosCard, NotificacoesCard } from '@/components/ConfigExtras'
 
 export default function Configuracoes() {
   const { household, members, me, partner, settings, updateSettings, reloadProfile, signOut } = useAuth()
@@ -142,9 +143,12 @@ export default function Configuracoes() {
               <Button variant="secondary" onClick={() => navigate('/nova-senha')}><KeyRound className="size-4" /> Trocar senha</Button>
               <Button variant="danger" onClick={() => signOut()}><LogOut className="size-4" /> Sair</Button>
             </div>
-            <p className="text-xs text-slate-500">PIN e biometria no celular chegam na etapa 7.</p>
           </div>
         </Card>
+
+        <BloqueioCard />
+        <NotificacoesCard />
+        <div className="lg:col-span-2"><DadosCard /></div>
       </div>
 
       <Modal open={!!dep} onClose={() => setDep(null)} title={dep?.id ? 'Editar dependente' : 'Novo dependente'}

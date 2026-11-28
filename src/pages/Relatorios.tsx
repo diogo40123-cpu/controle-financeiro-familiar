@@ -11,7 +11,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useView } from '@/auth/ViewContext'
 import { useCards, useCategories, useHiddenTotals, useTransactions } from '@/hooks/data'
 import { useTxEditor } from '@/components/TxEditor'
-import { Alert, Card, PageHeader, Select, Spinner } from '@/components/ui'
+import { Alert, Card, PageHeader, Select, Spinner, ImprimirBotao } from '@/components/ui'
 import { Stat, TxRow } from '@/components/finance'
 import { ChartCard, DicaGrafico, Legenda, Variacao, brlCurto, mesCurto, mesLongo, useChartTheme } from '@/components/charts'
 import {
@@ -77,7 +77,7 @@ export default function Relatorios() {
 
   return (
     <>
-      <PageHeader title="Relatórios" subtitle="Toque nas barras e nas fatias para detalhar. Todo gráfico tem a opção 'Ver tabela'." />
+      <PageHeader title="Relatórios" subtitle="Toque nas barras e nas fatias para detalhar. Todo gráfico tem a opção 'Ver tabela'." actions={<ImprimirBotao titulo="Relatórios" />} />
 
       <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Filtros">
         <Select aria-label="Período" value={periodo} onChange={(e) => setPeriodo(e.target.value)}>{PERIODOS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select>

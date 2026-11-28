@@ -3,13 +3,15 @@
  * recorrentes (contas fixas, salários, assinaturas).
  */
 import { useMemo, useState } from 'react'
-import { CheckCheck, Pause, Play, Plus, Search, Trash } from 'lucide-react'
+import { CheckCheck, FileSpreadsheet, Pause, Play, Plus, Search, Trash } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { useView } from '@/auth/ViewContext'
 import { useCards, useCategories, useMonthTransactions, usePendingConfirmation, useRecurring, useRefreshFinance } from '@/hooks/data'
 import { useTxEditor } from '@/components/TxEditor'
 import { Badge, MoneyInput, MonthNav, Stat, TxRow } from '@/components/finance'
-import { Alert, Button, Card, Input, Modal, PageHeader, Select, Spinner } from '@/components/ui'
+import { Alert, Button, Card, ImprimirBotao, Input, Modal, PageHeader, Select, Spinner } from '@/components/ui'
+import { baixarArquivo, gerarCSV, reais } from '@/lib/exportar'
+import { format as fmt } from 'date-fns'
 import { CategoryIcon } from '@/components/CategoryBadge'
 import { confirmarLancamentos } from '@/lib/txService'
 import { supabase, mensagemErro } from '@/lib/supabase'
@@ -87,6 +89,14 @@ function DoMes() {
   const despesas = lista.filter((t) => t.kind === 'despesa').reduce((s, t) => s + t.amount_cents, 0)
   const filtrando = !!(busca || tipo || modulo || forma || cartao || situacao)
   const pendVisiveis = filterByView(pendentes)
+  const { memberName } = useAuth()
+
+  function exportar() {
+    const nome = (id: string) => { const c = catById.get(id); const p = c?.parent_id ? catById.get(c.parent_id) : null; return [p?.name ?? c?.name ?? '', p ? c?.name ?? '' : ''] }
+    const csv = gerarCSV(['Data', 'Tipo', 'Descrição', 'Categoria', 'Subcategoria', 'Valor (R$)', 'Dono', 'Forma de pagamento', 'Cartão', 'Situação', 'Parcela', 'Observação'],
+      lista.map((t) => { const [c, sub] = nome(t.category_id); return [formatDate(t.occurred_on), t.kind, t.description, c, sub, (t.kind === 'despesa' ? -1 : 1) * reais(t.amount_cents)!, memberName(t.owner_member_id), paymentLabel(t.payment_method), t.card_id ? cardById.get(t.card_id)?.name : '', t.status === 'pago' ? 'pago' : 'a pagar', t.installment_total ? `${t.installment_number}/${t.installment_total}` : '', t.notes] }))
+    baixarArquivo(`lancamentos-${fmt(mes, 'yyyy-MM')}.csv`, csv)
+  }
 
   async function confirmarTodos() {
     setErro(null)
@@ -110,7 +120,11 @@ function DoMes() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={mes} onChange={setMes} />
-        <div className="relative w-full sm:w-72">
+        <div className="flex gap-2 print:hidden">
+          <Button variant="secondary" onClick={exportar} disabled={!lista.length} data-testid="exportar-mes"><FileSpreadsheet className="size-4" /> Excel/CSV</Button>
+          <ImprimirBotao titulo="Lançamentos" />
+        </div>
+        <div className="relative w-full sm:w-72 print:hidden">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
           <Input type="search" placeholder="Buscar descrição, categoria, valor…" aria-label="Buscar" value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" />
         </div>

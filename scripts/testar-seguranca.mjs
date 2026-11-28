@@ -95,6 +95,14 @@ check(!!errUp, 'Upload fora da pasta da família é recusado')
 await con.from('transactions').delete().eq('description', 'Presente secreto')
 await tit.from('cards').delete().eq('id', cartao.id)
 
+// 12) Backups automáticos não são lidos pelo app; restauração exige login
+const { data: autoBk, error: errBk } = await tit.from('auto_backups').select('id').limit(1)
+check(!!errBk || !autoBk?.length, 'Backups automáticos (com dados de todos) não aparecem para o app')
+const { error: errRest } = await visitante.rpc('restore_backup', { p: { formato: 'financas-familia-backup' } })
+check(!!errRest, 'Visitante sem login não consegue restaurar backup')
+const { error: errFmt } = await tit.rpc('restore_backup', { p: { formato: 'outro' } })
+check(!!errFmt, 'Restauração recusa arquivo que não é backup do app')
+
 // Restaura a privacidade aberta (estado padrão da demo)
 await con.from('members').update({ share_personal: true }).eq('id', meCon.id)
 check((await contar(tit, 'transactions')) === totalTit, 'Privacidade reaberta: tudo volta a aparecer')

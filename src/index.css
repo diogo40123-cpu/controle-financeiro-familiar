@@ -27,3 +27,12 @@ body { @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text
   0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
   100% { transform: translateY(420px) rotate(540deg); opacity: 0; }
 }
+
+/* Impressão / PDF: fundo branco, sem sombras, sem quebrar cartões no meio */
+@media print {
+  @page { margin: 12mm; }
+  html.dark { color-scheme: light; }
+  body { background: #fff !important; color: #0f172a !important; }
+  .rounded-2xl { box-shadow: none !important; break-inside: avoid; }
+  .pb-safe { padding-bottom: 0 !important; }
+}

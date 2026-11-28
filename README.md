@@ -1,178 +1,146 @@
 # Finanças da Família
 
-Controle financeiro familiar para um casal (Titular e Cônjuge), em português do Brasil e em reais.
+Controle financeiro familiar para um casal (Titular e Cônjuge). Moeda em real, interface em português do Brasil e datas no formato DD/MM/AAAA.
 
-> Ferramenta de organização. Não substitui um consultor financeiro.
+> Ferramenta de organização. Não substitui um consultor financeiro e não é recomendação de investimento.
 
-**Tecnologia:** React, TypeScript, Tailwind e Vite no frontend. Supabase (PostgreSQL com Row Level Security, Auth e Storage) no backend.
+**Tecnologia:**
+- Frontend: React 19, TypeScript, Tailwind 4, Vite 8 e Recharts.
+- Backend: Supabase (PostgreSQL com Row Level Security, Auth e Storage).
+- O app pode ser instalado no celular (PWA) e funciona offline.
 
 ---
 
-## Etapa 1: o que já funciona
+## O que o app faz
 
-- Login com e-mail e senha. As senhas são guardadas pelo Supabase Auth com hash bcrypt.
-- Recuperação de senha por e-mail e troca de senha estando logado.
-- Proteção contra força bruta:
-  - no servidor, pelos limites de tentativas do Supabase;
-  - na tela, com bloqueio crescente depois de 5 erros seguidos.
-- Sessão que expira por inatividade. O tempo é configurável: 5 min a 4 h, padrão 30 min.
-- Três visões no topo da tela: Minha, Cônjuge e Família.
-- Privacidade: cada um decide se o outro vê os seus gastos pessoais.
-  - A regra é aplicada no banco (RLS), não só na tela.
-  - Os lançamentos ocultos também somem do histórico.
-- Histórico de alterações: quem criou, editou ou excluiu cada item, e quando. É gravado pelo próprio banco e o navegador não consegue falsificar.
-- Categorias e subcategorias:
-  - criar, editar, renomear, arquivar e reativar;
-  - escolher ícone e cor;
-  - marcar o grupo 50/30/20;
-  - excluir só quando a categoria não está em uso.
-  - O app já vem com mais de 120 categorias padrão, nos módulos Casa, Veículo, Saúde, Pessoal, Assinaturas, Filhos, Pet, Outros e Rendas.
-- Configurações: nomes da família, dependentes, tema claro, escuro ou do sistema, e a visão padrão ao abrir o app.
-- Painel inicial simples: receitas, despesas, saldo, taxa de poupança e últimos lançamentos do mês.
+| Área | Recursos |
+|---|---|
+| **Acesso** | <ul><li>Login dos dois, com senha guardada como hash bcrypt.</li><li>Recuperação de senha.</li><li>Bloqueio crescente depois de 5 erros.</li><li>Sessão que expira por inatividade.</li><li>PIN e biometria no aparelho.</li><li>Visões Minha / Cônjuge / Família.</li><li>Privacidade dos gastos pessoais, aplicada no banco.</li><li>Histórico de quem criou, editou ou excluiu cada coisa.</li></ul> |
+| **Lançamentos** | <ul><li>Botão "+" (valor → categoria → dono → pronto).</li><li>Formulário completo com comprovante (foto ou PDF).</li><li>Recorrentes que vocês só confirmam.</li><li>Busca, filtros e duplicar.</li><li>Fila offline.</li></ul> |
+| **Rendas** | <ul><li>Salário bruto, descontos e líquido.</li><li>Outras entradas.</li><li>Quanto cada um contribui (%).</li></ul> |
+| **Despesas** | <ul><li>Módulos Casa, Veículo, Saúde, Pessoais, Assinaturas, Filhos, Pet e Outros.</li><li>Casa: consumo de luz (kWh) e água (m³).</li><li>Veículo: km/l, custo por km e lembretes de manutenção.</li><li>Saúde: reembolsos e dedutíveis no IR.</li><li>Assinaturas: "uso de verdade?".</li></ul> |
+| **Cartões** | <ul><li>Cada compra cai na fatura certa (no dia do fechamento, vai para a próxima).</li><li>Parcelas "3/10" e faturas futuras.</li><li>Limite usado e disponível, com alertas em 70% e perto do vencimento.</li><li>Importação de CSV e OFX.</li></ul> |
+| **Contas e orçamento** | <ul><li>Calendário de vencimentos.</li><li>Orçamento por categoria, com alertas em 80% e 100%.</li></ul> |
+| **Relatórios** | <ul><li>Mês a mês.</li><li>Comparação com o mês anterior e com o mesmo mês do ano anterior.</li><li>Ano a ano.</li><li>Rosca por categoria, com detalhamento.</li><li>Evolução de categorias.</li><li>Titular x Cônjuge x Família.</li><li>Consumo de luz e água.</li><li>Todo gráfico tem a opção "Ver tabela".</li></ul> |
+| **Investimentos** | <ul><li>Renda fixa, Tesouro, fundos, previdência, ações, FIIs, ETFs, BDRs, exterior (US$) e cripto.</li><li>Preço médio e proventos.</li><li>Rentabilidade x CDI, IPCA e Ibovespa.</li><li>Vencimentos e aportes por mês.</li><li>Relatório para o IR.</li><li>Evolução do patrimônio.</li></ul> |
+| **Objetivos** | <ul><li>Quanto guardar por mês para chegar no prazo.</li><li>Previsão de quando a meta será atingida no ritmo atual.</li><li>Comemoração ao bater a meta.</li></ul> |
+| **Projeções** | <ul><li>Três cenários, com valores nominais e reais.</li><li>Prazos: fim do ano, ano que vem, 5, 10, 20 anos e personalizado.</li><li>Simulador "e se?".</li><li>Fluxo de caixa de 12 meses.</li></ul> |
+| **Saúde financeira** | <ul><li>Nota de 0 a 100 e o que pesou nela.</li><li>Categorias que mais cresceram.</li><li>Alertas automáticos (luz, assinaturas, delivery, cobrança em duplicidade, gastos fixos).</li><li>Regra 50/30/20.</li><li>Plano de corte simulado.</li><li>Dicas por categoria.</li><li>Resumo do mês.</li></ul> |
+| **Dados** | <ul><li>Exportação para Excel/CSV.</li><li>Impressão ou PDF.</li><li>Backup e restauração em JSON.</li><li>Backup automático diário no banco.</li><li>Notificações.</li><li>Primeiro acesso guiado.</li></ul> |
 
-## Etapa 2: o que já funciona
+Nenhuma taxa de mercado (CDI, Selic, IPCA) fica fixa no código:
+- elas vêm do Banco Central, da AwesomeAPI (dólar), da brapi (B3 e Ibovespa) ou da CoinGecko (cripto);
+- podem ser digitadas à mão;
+- a data da última atualização aparece sempre.
 
-- **Lançamento rápido (botão +):** valor → categoria → dono → pronto. "Mais detalhes" abre o formulário completo.
-- **Formulário completo:**
-  - data, valor, categoria e subcategoria, dono, forma de pagamento, situação (pago / a pagar) e vencimento;
-  - repetir todo mês, parcelas, observação e comprovante (foto ou PDF, até 10 MB, em armazenamento privado).
-- **Campos que aparecem conforme a categoria:**
-  - Salário: bruto e descontos (INSS, IR, plano de saúde, consignado…); o líquido é calculado sozinho.
-  - Luz e água: consumo em kWh / m³.
-  - Veículo: veículo; no combustível, também litros, hodômetro e posto. O app calcula km/l, custo por km e preço do litro.
-  - Saúde: dedutível no IR e reembolsável (solicitado, em análise, pago, glosado), com o valor recebido.
-- **Lançamentos:** busca, filtros (tipo, módulo, forma de pagamento, cartão, situação), duplicar, editar, excluir e confirmar recorrentes, além da aba "Recorrentes" (pausar, editar, excluir).
-- **Rendas:** renda total, quanto cada um contribui (%) e descontos do salário.
-- **Despesas por módulo** (Casa, Veículo, Saúde, Pessoais, Assinaturas, Filhos, Pet, Outros), com painéis próprios:
-  - Casa: luz e água mês a mês, com variação contra a média.
-  - Veículo: cadastro, km/l, custo por km, custo do mês e do ano, lembretes de manutenção por km ou data.
-  - Saúde: reembolsos e relatório anual de dedutíveis no IR.
-  - Assinaturas: "uso de verdade?" e total mensal e anual.
-- **Cartões:**
-  - vários cartões, só com os 4 últimos dígitos;
-  - cada compra cai na fatura certa (compra no dia do fechamento vai para a próxima);
-  - parcelas "3/10" e faturas futuras projetadas;
-  - limite usado e disponível;
-  - alertas de limite acima de 70% e de fatura perto de vencer;
-  - marcar a fatura como paga;
-  - importação de CSV (formato do Nubank e planilhas) e OFX.
-- **Contas a pagar:** calendário de vencimentos (contas e faturas), vencidas e próximos 7 dias.
-- **Orçamentos:** valor mensal por categoria, com barra e alertas em 80% e 100%.
-- **Início:** alertas (a confirmar, vencendo, cartão, orçamento), faturas em aberto e contas dos próximos 7 dias.
+---
+
+## Uso no dia a dia (no Mac)
+
+- Dê dois cliques em **"Finanças da Família"** na área de trabalho. O app abre numa janela própria.
+- Na primeira entrada, cada um passa pelo **primeiro acesso guiado**: rendas, contas fixas, cartões e veículos.
+- Para criar novos links de definição de senha: `npm run links:senha -- email1 email2`.
+- Para baixar o backup automático mais recente: `npm run backup:baixar` (vai para a pasta `backups/`, fora do git).
+
+---
+
+## Instalação do zero
+
+```bash
+brew install node@22 supabase/tap/supabase
+export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+npm install
+bash scripts/provisionar-supabase.sh   # cria o projeto, o .env.local, as tabelas e a família de teste
+npm run setup:familia                  # cria a família real (pergunta nomes, e-mails e senhas)
+npm run dev                            # http://localhost:5173
+```
+
+Para aplicar novas migrations no banco: `npm run db:push`.
+
+---
+
+## Publicar na internet (para usar no celular, de qualquer lugar)
+
+O código está no GitHub (repositório privado). Os passos usam a **Vercel** (grátis):
+
+1. Entre em <https://vercel.com> com a conta do GitHub. Clique em **Add New → Project** e escolha `controle-financeiro-familiar`.
+2. Em **Environment Variables**, cadastre **só** estas duas (são públicas por natureza):
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+
+   **Nunca** coloque a `SUPABASE_SERVICE_ROLE_KEY` nem a senha do banco na Vercel.
+3. Clique em **Deploy**. O `vercel.json` já configura:
+   - as rotas do app;
+   - os cabeçalhos de segurança: HTTPS obrigatório (HSTS), CSP, anti-clickjacking etc. A CSP foi testada com todas as telas.
+4. No Supabase, em **Authentication → URL Configuration**:
+   - em Site URL, coloque o endereço da Vercel (ex.: `https://financas-familia.vercel.app`);
+   - em Redirect URLs, adicione `https://SEU-ENDERECO/nova-senha`.
+5. No celular, abra o endereço e use **"Adicionar à tela de início"**. O app passa a funcionar como aplicativo, inclusive sem internet.
+
+---
 
 ## Testes
 
 | Comando | O que testa |
 |---|---|
-| `npm test` | Regras de negócio: valores em R$, datas de fatura, parcelas, leitura de CSV/OFX, consumo do carro |
-| `npm run testar:seguranca` | Segurança no Supabase real: privacidade, isolamento entre famílias, cartões, comprovantes |
-| `npm run test:e2e` | O app no navegador (computador e celular), com as contas de teste, recriadas do zero a cada rodada |
+| `npm test` | Regras e cálculos: R$, faturas, parcelas, CSV/OFX, km/l, relatórios, investimentos, metas, projeções, assistente e exportação |
+| `npm run testar:seguranca` | Segurança no Supabase real: privacidade, isolamento entre famílias, cartões, comprovantes, backups e restauração |
+| `npm run test:e2e` | O app no navegador (computador e celular), com a família de teste recriada do zero a cada rodada |
 | `npm run test:tudo` | Os três em sequência |
 
----
-
-## Como instalar e testar
-
-> **Atalho:** com o Node instalado e `supabase login` feito, o comando
-> `bash scripts/provisionar-supabase.sh` executa sozinho os passos 2 a 5 abaixo.
-> Depois, `node scripts/testar-seguranca.mjs` confere a segurança no banco real, usando as contas de teste.
-
-> **App no Desktop:** o ícone "Finanças da Família" inicia o servidor local, se ainda não estiver rodando. Antes, ele recompila o app quando houve alteração no código. Depois, abre o app numa janela própria do Chrome.
-> **Senhas:** `npm run links:senha -- email1 email2` gera links de uso único, válidos por 1 hora, para cada um definir a própria senha.
-
-### 1. Pré-requisitos (Mac)
-
-```bash
-brew install node@22 supabase/tap/supabase
-export PATH="/opt/homebrew/opt/node@22/bin:$PATH"   # coloque esta linha no seu ~/.zshrc
-npm install
-```
-
-### 2. Criar o projeto no Supabase (grátis)
-
-1. Entre em <https://supabase.com>, crie uma conta e um projeto. Escolha a região **South America (São Paulo)**.
-2. Em **Project Settings → API**, copie:
-   - a **Project URL**;
-   - a chave **anon / publishable**;
-   - a chave **service_role / secret**. Esta é secreta: não compartilhe.
-3. Copie `.env.example` para `.env.local` e preencha:
-
-```bash
-cp .env.example .env.local
-```
-
-### 3. Configurar o login no Supabase
-
-Em **Authentication**, faça estes ajustes:
-
-- **Sign In / Providers → Email:**
-  - desligue **"Allow new users to sign up"**, porque o cadastro é só pelo script;
-  - deixe a senha mínima em **8 caracteres**.
-- **URL Configuration:**
-  - em Site URL, coloque `http://localhost:5173`, ou o endereço publicado mais tarde;
-  - em Redirect URLs, adicione `http://localhost:5173/nova-senha`.
-- **Rate Limits:** os valores padrão já servem.
-
-### 4. Criar as tabelas
-
-```bash
-npx supabase login
-npx supabase link --project-ref SEU-PROJECT-REF   # o "ref" está na URL do painel
-npx supabase db push
-```
-
-### 5. Criar a família e os dois logins
-
-```bash
-npm run setup:familia                   # pergunta nomes, e-mails e senhas
-# ou, só para experimentar com dados FICTÍCIOS:
-npm run setup:familia -- --demo-rapido  # titular.demo@example.com e conjuge.demo@example.com, senha Demo1234
-```
-
-### 6. Rodar o app
-
-```bash
-npm run dev     # abre em http://localhost:5173
-```
+Os testes usam **só** as contas de teste (`titular.demo@example.com` e `conjuge.demo@example.com`) e nunca tocam na família real.
 
 ---
 
-## Roteiro de teste da etapa 1
+## Segurança e privacidade
 
-| # | O que fazer | O que deve acontecer |
-|---|---|---|
-| 1 | Entrar como Titular | O Início mostra receitas, despesas e lançamentos do mês. |
-| 2 | Trocar a visão entre Minha, Cônjuge e Família | Os números e a lista mudam conforme o dono de cada lançamento. |
-| 3 | Errar a senha 5 vezes | O botão fica bloqueado por 30 s. Na próxima série de erros, o bloqueio dobra. |
-| 4 | Clicar em "Esqueci minha senha" | Chega um e-mail com o link para `/nova-senha`. |
-| 5 | Em Categorias, criar, editar e arquivar uma categoria e uma subcategoria | Tudo aparece em **Histórico** com o seu nome. |
-| 6 | Tentar excluir uma categoria que tem lançamentos | Aparece o aviso "Este item está em uso. Arquive em vez de excluir." |
-| 7 | Entrar como Cônjuge, ir em Configurações e desligar "pode ver meus gastos pessoais" | — |
-| 8 | Voltar como Titular | Os gastos pessoais do Cônjuge somem do Início, da visão "Cônjuge" e do Histórico. |
-| 9 | Em Configurações, pôr 5 minutos de inatividade e esperar | A sessão é encerrada, com um aviso na tela de login. |
-| 10 | Testar no celular (`npm run dev -- --host` e abrir o IP do Mac) | Aparecem a barra inferior, o botão + e o menu "Mais". |
+- **Senhas:** o Supabase Auth guarda só o hash bcrypt.
+  - Mínimo de 8 caracteres, com letras e números.
+  - Cadastro aberto desligado: só pelo script.
+- **Força bruta:**
+  - limites de tentativas no servidor;
+  - bloqueio crescente no app;
+  - PIN local que encerra a sessão depois de 5 erros.
+- **Acesso aos dados:** RLS em todas as tabelas. Cada pessoa só acessa a própria família.
+  - Gastos e investimentos ocultos pelo cônjuge não aparecem nem no histórico. Entram nos totais da família só como soma.
+  - Tudo isso é verificado no próprio banco, não só na tela.
+- **Cartões:** só os 4 últimos dígitos (o banco recusa mais que isso). Nunca CVV nem senhas.
+- **Comprovantes:** em armazenamento privado. Abrem por links temporários de 2 minutos.
+- **Backups:**
+  - automático diário, mantido por 14 dias, acessível só ao administrador;
+  - manual em JSON, com o que o usuário pode ver;
+  - a restauração roda numa transação: se algo falhar, nada muda.
+- **Dados no aparelho:** o cache para uso offline é separado por usuário e apagado ao sair ou ao trocar de usuário.
+- **Criptografia:**
+  - os dados vão sempre por HTTPS;
+  - o banco do Supabase fica em disco criptografado (AES-256);
+  - **não** há criptografia campo a campo das observações. Com ela, o banco não conseguiria somar, filtrar nem montar os relatórios, e a proteção extra seria pequena diante da RLS mais o disco criptografado. Essa foi uma decisão consciente.
+- **Para reforçar mais (opcional):**
+  - captcha no login (Cloudflare Turnstile, em Supabase → Auth → Bot protection);
+  - verificação de senhas vazadas (plano Pro do Supabase).
 
-**Testes automáticos:** `npm test` testa a formatação e a leitura de valores em R$.
+---
+
+## Limitações conhecidas
+
+- **Notificações** aparecem com o app aberto ou instalado. Avisar com o app totalmente fechado exigiria um servidor de push.
+- **Cotações:**
+  - ações, FIIs, ETFs e BDRs da B3, e cripto, são automáticas;
+  - Ibovespa precisa do token grátis da brapi;
+  - ativos do exterior, renda fixa, fundos e previdência são atualizados à mão, pelo extrato.
+- **Evolução do patrimônio:** é registrada mês a mês a partir do primeiro uso (não há histórico anterior).
+- **Fechamento do cartão:** mudar o dia de fechamento vale para compras novas; as já lançadas ficam na fatura original.
+- **Impostos:** os relatórios de IR são uma ajuda para organizar. Confira sempre com os informes da corretora e do banco.
 
 ---
 
 ## Estrutura
 
 ```
-supabase/migrations/   tabelas, RLS, triggers de histórico e categorias padrão
-  ..._base.sql         estrutura da etapa 1
-  ..._demo_data.sql    função de dados fictícios (só roda com --demo)
-scripts/setup-familia.mjs   cria a família e os logins (usa a chave secreta, só local)
-src/
-  auth/        sessão, inatividade, visão Minha/Cônjuge/Família
-  components/  layout (menu, barra inferior) e componentes de interface
-  pages/       telas
-  lib/         dinheiro (centavos), datas, ícones, tipos
+supabase/migrations/   tabelas, RLS, triggers, funções (faturas, recorrências, privacidade, backup)
+scripts/               provisionar Supabase, criar família, links de senha, backup, testes de segurança
+src/lib/               regras e cálculos (testados): money, invoice, relatorios, investimentos, financas, projecoes, assistente...
+src/pages/             telas
+src/components/        layout, formulários, gráficos, painéis por módulo
+e2e/                   testes de ponta a ponta (Playwright)
 ```
-
-### Decisões importantes
-
-- **Dinheiro em centavos** (`bigint`) no banco e no código. Assim não há erro de arredondamento.
-- **Segurança no banco:** todas as tabelas têm RLS. As funções `app.my_household_id()` e `app.can_see_owner()` decidem o que cada pessoa vê.
-- **Dono do lançamento:** um membro (Titular, Cônjuge ou dependente) ou `NULL`, que significa Família/Conjunto.
-- **Chave secreta** (`SUPABASE_SERVICE_ROLE_KEY`): fica só no `.env.local` e nunca recebe o prefixo `VITE_`.

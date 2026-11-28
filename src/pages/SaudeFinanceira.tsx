@@ -11,7 +11,7 @@ import { useView } from '@/auth/ViewContext'
 import {
   useAssets, useCards, useCategories, useHiddenTotals, useHouseholdSettings, useInvTx, useInvoiceTotals, useRecurring, useRefreshInvest, useTransactions, ymd,
 } from '@/hooks/data'
-import { Alert, Button, Card, Input, PageHeader, Spinner } from '@/components/ui'
+import { Alert, Button, Card, Input, PageHeader, Spinner, ImprimirBotao } from '@/components/ui'
 import { MoneyInput, Stat } from '@/components/finance'
 import { Variacao, mesLongo } from '@/components/charts'
 import { resumoCartao } from './Cartoes'
@@ -82,7 +82,7 @@ export default function SaudeFinanceira() {
 
   return (
     <>
-      <PageHeader title="Saúde financeira" subtitle="Leitura automática dos seus dados, com dicas diretas e sem julgamento." />
+      <PageHeader title="Saúde financeira" subtitle="Leitura automática dos seus dados, com dicas diretas e sem julgamento." actions={<ImprimirBotao titulo="Saúde financeira" />} />
       <Alert tone="info">Ferramenta de organização. As dicas são gerais e <strong>não substituem um consultor financeiro</strong>.</Alert>
       {semDados && <div className="mt-3"><Alert tone="warning">Ainda há poucos dados: a análise usa os 3 últimos meses completos. Lance rendas e despesas para ver uma nota confiável.</Alert></div>}
 

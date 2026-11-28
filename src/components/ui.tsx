@@ -3,7 +3,7 @@
  * (recomendação de acessibilidade para toque no celular).
  */
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
-import { LoaderCircle, X } from 'lucide-react'
+import { LoaderCircle, Printer, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -133,7 +133,19 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
         <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
       </div>
-      {actions && <div className="flex gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 print:hidden">{actions}</div>}
     </div>
+  )
+}
+
+/** Imprimir ou salvar como PDF (o navegador oferece "Salvar como PDF"). */
+export function ImprimirBotao({ titulo }: { titulo?: string }) {
+  return (
+    <Button variant="secondary" className="print:hidden" onClick={() => {
+      const antes = document.title
+      if (titulo) document.title = `${titulo} - ${new Date().toLocaleDateString('pt-BR')}`
+      window.print()
+      document.title = antes
+    }}><Printer className="size-4" /> Imprimir / PDF</Button>
   )
 }

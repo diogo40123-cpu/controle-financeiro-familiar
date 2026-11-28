@@ -122,9 +122,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const location = useLocation()
 
   return (
-    <div className="min-h-dvh lg:pl-72">
+    <div className="min-h-dvh lg:pl-72 print:pl-0">
       {/* Menu lateral (computador) */}
-      <aside className="fixed inset-y-0 left-0 hidden w-72 flex-col border-r border-slate-200 bg-white px-4 py-5 lg:flex dark:border-slate-800 dark:bg-slate-900">
+      <aside className="fixed inset-y-0 left-0 hidden w-72 print:!hidden flex-col border-r border-slate-200 bg-white px-4 py-5 lg:flex dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-6 flex items-center gap-3 px-2">
           <div className="flex size-10 items-center justify-center rounded-xl bg-brand-700 text-white"><Wallet className="size-5" /></div>
           <div className="min-w-0">
@@ -139,7 +139,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       </aside>
 
       {/* Topo */}
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/90 px-4 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
+      <header className="sticky top-0 z-20 print:hidden flex items-center justify-between gap-2 border-b border-slate-200 bg-white/90 px-4 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
         <ViewSelector />
         <div className="flex items-center">
           <ThemeToggle />
@@ -152,7 +152,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       </main>
 
       {/* Barra inferior (celular) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden dark:border-slate-800 dark:bg-slate-900" aria-label="Atalhos">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex print:hidden border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden dark:border-slate-800 dark:bg-slate-900" aria-label="Atalhos">
         <BottomItem to="/" label="Início" icon={LayoutDashboard} />
         <BottomItem to="/lancamentos" label="Lançamentos" icon={List} />
         <div className="flex flex-1 items-start justify-center">
@@ -167,7 +167,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       </nav>
 
       {/* Botão + no computador */}
-      <button onClick={openQuick} className="fixed right-8 bottom-8 hidden size-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg hover:bg-brand-800 lg:flex" aria-label="Novo lançamento">
+      <button onClick={openQuick} className="fixed right-8 bottom-8 hidden print:!hidden size-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg hover:bg-brand-800 lg:flex" aria-label="Novo lançamento">
         <Plus className="size-7" />
       </button>
 

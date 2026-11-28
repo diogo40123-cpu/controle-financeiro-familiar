@@ -14,6 +14,9 @@ import type { Household, Member, UserSettings, ViewMode } from '@/lib/types'
 
 const LAST_ACTIVITY_KEY = 'cf:ultima-atividade'
 const THEME_KEY = 'cf:tema'
+/** Cache dos dados para uso offline (localStorage) e o usuário dono dele. */
+export const CACHE_KEY = 'cf:cache'
+const CACHE_OWNER_KEY = 'cf:cache-dono'
 
 interface AuthContextValue {
   session: Session | null
@@ -59,16 +62,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id
   const queryClient = useQueryClient()
 
-  // Ao trocar de usuário (login/logout), apaga todo o cache de dados:
-  // nada do usuário anterior pode aparecer para o próximo no mesmo aparelho.
+  // Ao trocar de usuário (login/logout), apaga todo o cache de dados (inclusive o
+  // guardado para uso offline): nada de um usuário aparece para outro no mesmo aparelho.
+  const anterior = useRef<string | undefined | null>(null)
   useEffect(() => {
-    queryClient.clear()
-    sessionStorage.removeItem('cf:visao')
-  }, [userId, queryClient])
+    if (loading && !userId) return              // ainda carregando a sessão salva
+    const dono = localStorage.getItem(CACHE_OWNER_KEY)
+    const trocou = anterior.current !== null && anterior.current !== userId
+    if (trocou || (userId && dono && dono !== userId) || (!userId && dono)) {
+      queryClient.clear()
+      localStorage.removeItem(CACHE_KEY)
+      sessionStorage.removeItem('cf:visao')
+    }
+    if (userId) localStorage.setItem(CACHE_OWNER_KEY, userId); else localStorage.removeItem(CACHE_OWNER_KEY)
+    anterior.current = userId
+  }, [userId, loading, queryClient])
 
   const signOut = useCallback(async (reason?: string) => {
     setLogoutReason(reason ?? null)
     localStorage.removeItem(LAST_ACTIVITY_KEY)
+    localStorage.removeItem(CACHE_KEY)
+    sessionStorage.removeItem('cf:desbloqueado')
     await supabase.auth.signOut()
   }, [])
 
@@ -84,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ])
     setMembers((mem.data as Member[]) ?? [])
     setHousehold((hh.data as Household) ?? null)
-    const s = (st.data as UserSettings) ?? { user_id: userId, theme: 'system', idle_timeout_minutes: 30, default_view: 'familia' as ViewMode }
+    const s = (st.data as UserSettings) ?? { user_id: userId, theme: 'system', idle_timeout_minutes: 30, default_view: 'familia' as ViewMode, onboarded: false }
     setSettings(s)
     applyTheme(s.theme)
   }, [userId])
