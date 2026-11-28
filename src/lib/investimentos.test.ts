@@ -30,6 +30,13 @@ describe('posicao (preço médio)', () => {
     expect(p.resultadoCents).toBe(450000 + 175000 + 1000 - 500000)
     expect(p.rentabilidadePct).toBeCloseTo(25.2)
   })
+  it('compra e venda no mesmo dia, em qualquer ordem na lista', () => {
+    const a = asset({ current_price: 30 })
+    const venda = mov({ kind: 'resgate', quantity: 50, amount_cents: 125000, occurred_on: '2026-11-28', created_at: '2026-11-28T18:00:02Z' })
+    const compra = mov({ quantity: 100, amount_cents: 200000, occurred_on: '2026-11-28', created_at: '2026-11-28T18:00:01Z' })
+    expect(posicao(a, [venda, compra], null).quantidade).toBe(50)
+    expect(posicao(a, [compra, venda], null).custoCents).toBe(100000)
+  })
   it('renda fixa: valor informado; sem valor usa o custo e marca estimado', () => {
     expect(posicao(asset({ asset_class: 'renda_fixa', current_value_cents: 110000 }), [mov({ amount_cents: 100000 })], null).rentabilidadePct).toBeCloseTo(10)
     const p = posicao(asset({ asset_class: 'renda_fixa' }), [mov({ amount_cents: 100000 }), mov({ kind: 'resgate', amount_cents: 30000 })], null)

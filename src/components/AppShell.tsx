@@ -30,8 +30,8 @@ export const NAV: { grupo: string; itens: NavItem[] }[] = [
     { to: '/orcamentos', label: 'Orçamentos', icon: Gauge },
   ]},
   { grupo: 'Planejamento', itens: [
-    { to: '/investimentos', label: 'Investimentos', icon: PiggyBank, etapa: 4 },
-    { to: '/objetivos', label: 'Objetivos', icon: Target, etapa: 4 },
+    { to: '/investimentos', label: 'Investimentos', icon: PiggyBank },
+    { to: '/objetivos', label: 'Objetivos', icon: Target },
     { to: '/projecoes', label: 'Projeções', icon: TrendingUp, etapa: 5 },
     { to: '/relatorios', label: 'Relatórios', icon: ChartColumn },
     { to: '/saude-financeira', label: 'Saúde financeira', icon: Activity, etapa: 6 },

@@ -5,6 +5,14 @@
 import { acumulado } from './financas'
 import type { Asset, InvTx, MarketRate } from './types'
 
+/** Ordem cronológica: data; no mesmo dia, hora do lançamento; sem hora, aporte antes de resgate. */
+const PESO = { aporte: 0, resgate: 1, provento: 2 } as const
+export function cronologico(a: InvTx, b: InvTx) {
+  return a.occurred_on.localeCompare(b.occurred_on)
+    || (a.created_at && b.created_at ? a.created_at.localeCompare(b.created_at) : 0)
+    || PESO[a.kind] - PESO[b.kind]
+}
+
 export interface Posicao {
   asset: Asset
   quantidade: number | null     // null para ativos sem quantidade (CDB, poupança…)
@@ -32,7 +40,7 @@ function valorAtual(a: Asset, quantidade: number | null, custo: number, usd: num
 }
 
 export function posicao(a: Asset, movs: InvTx[], usd: number | null): Posicao {
-  const ord = movs.filter((m) => m.asset_id === a.id).sort((x, y) => x.occurred_on.localeCompare(y.occurred_on))
+  const ord = movs.filter((m) => m.asset_id === a.id).sort(cronologico)
   let qtd = 0, custo = 0, aportado = 0, resgatado = 0, proventos = 0
   const usaQtd = ord.some((m) => m.quantity != null)
   for (const m of ord) {
@@ -115,7 +123,7 @@ export function relatorioIR(assets: Asset[], movs: InvTx[], ano: string, usd: nu
   // vendas: custo pelo preço médio no momento de cada venda
   const vendas: { mov: InvTx; asset?: Asset; custoCents: number; ganhoCents: number }[] = []
   for (const a of assets) {
-    const ord = movs.filter((m) => m.asset_id === a.id).sort((x, y) => x.occurred_on.localeCompare(y.occurred_on))
+    const ord = movs.filter((m) => m.asset_id === a.id).sort(cronologico)
     let qtd = 0, custo = 0
     for (const m of ord) {
       if (m.kind === 'aporte') { custo += m.amount_cents + m.fees_cents; qtd += Number(m.quantity ?? 0) }

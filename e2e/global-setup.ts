@@ -22,14 +22,16 @@ export default async function globalSetup() {
   const emails = (adultos ?? []).map((a) => users.users.find((u) => u.id === a.user_id)?.email).sort()
   if (JSON.stringify(emails) !== JSON.stringify([DEMO.conjuge, DEMO.titular].sort())) throw new Error('Família inesperada; abortando limpeza.')
 
+  const ok = (r: { error: { message: string } | null }, o: string) => { if (r.error) throw new Error(`${o}: ${r.error.message}`) }
   const del = async (t: string) => { const { error } = await admin.from(t).delete().eq('household_id', hh); if (error) throw new Error(`${t}: ${error.message}`) }
-  for (const t of ['transactions', 'recurring_rules', 'budgets', 'vehicle_reminders', 'vehicles', 'invoices', 'cards']) await del(t)
-  await admin.from('members').delete().eq('household_id', hh).eq('role', 'dependente')
-  await admin.from('members').update({ share_personal: true }).eq('household_id', hh)
+  for (const t of ['transactions', 'recurring_rules', 'budgets', 'vehicle_reminders', 'vehicles', 'invoices', 'cards', 'goals', 'investment_transactions', 'assets', 'market_rates', 'patrimony_snapshots']) await del(t)
+  ok(await admin.from('household_settings').update({ expected_cdi_aa: null, expected_ipca_aa: null, expected_return_aa: null, usd_brl: null, rates_updated_at: null, brapi_token: null }).eq('household_id', hh), 'configurações')
+  ok(await admin.from('members').delete().eq('household_id', hh).eq('role', 'dependente'), 'dependentes')
+  ok(await admin.from('members').update({ share_personal: true }).eq('household_id', hh), 'privacidade')
   // categorias criadas pelos testes
   await admin.from('categories').delete().eq('household_id', hh).like('name', 'E2E%')
   await admin.from('audit_log').delete().eq('household_id', hh)
-  await admin.from('user_settings').update({ idle_timeout_minutes: 30, theme: 'light', default_view: 'familia' }).in('user_id', (adultos ?? []).map((a) => a.user_id))
+  ok(await admin.from('user_settings').update({ idle_timeout_minutes: 30, theme: 'light', default_view: 'familia' }).in('user_id', (adultos ?? []).map((a) => a.user_id)), 'preferências')
   const { data: arquivos } = await admin.storage.from('comprovantes').list(hh)
   if (arquivos?.length) await admin.storage.from('comprovantes').remove(arquivos.map((a) => `${hh}/${a.name}`))
 

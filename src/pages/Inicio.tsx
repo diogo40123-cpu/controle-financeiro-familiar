@@ -6,6 +6,8 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useView } from '@/auth/ViewContext'
 import { useBudgets, useCards, useCategories, useHiddenTotals, useInvoiceTotals, useMonthTransactions, useOpenBills, usePendingConfirmation, useTransactions } from '@/hooks/data'
 import { MiniMensal } from '@/components/MiniMensal'
+import { useAssets, useHouseholdSettings, useInvTx } from '@/hooks/data'
+import { posicao } from '@/lib/investimentos'
 import { startOfMonth, subMonths, endOfMonth } from 'date-fns'
 import { resumoCartao } from './Cartoes'
 import { gastoPorCategoria } from './Orcamentos'
@@ -50,6 +52,10 @@ export default function Inicio() {
     else if (g >= b.amount_cents * 0.8) alertas.push({ tone: 'warning', texto: `Orçamento de ${nome} em ${Math.round((g / b.amount_cents) * 100)}%`, link: '/orcamentos' })
   })
   const faturasAbertas = faturas.filter((f) => !f.paid_on && f.total_cents > 0)
+  const { data: assets = [] } = useAssets()
+  const { data: movs = [] } = useInvTx()
+  const { data: hs } = useHouseholdSettings()
+  const patrimonio = filterByView(assets).filter((a) => !a.archived).reduce((s, a) => s + posicao(a, movs, hs?.usd_brl ? Number(hs.usd_brl) : null).valorAtualCents, 0)
 
   const lista = filterByView(txs ?? [])
   // Na visão da família, soma também os gastos pessoais ocultos do cônjuge (só o total)
@@ -87,7 +93,8 @@ export default function Inicio() {
         </div>
       )}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <Link to="/investimentos"><Resumo titulo="Patrimônio investido" valor={formatBRL(patrimonio)} /></Link>
         <Link to="/cartoes"><Resumo titulo="Faturas em aberto" valor={formatBRL(faturasAbertas.reduce((s, f) => s + f.total_cents, 0))} /></Link>
         <Link to="/contas"><Resumo titulo="Contas a pagar (7 dias)" valor={formatBRL(proximas.reduce((s, b) => s + b.amount_cents, 0))} /></Link>
       </div>

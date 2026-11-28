@@ -267,6 +267,7 @@ export interface InvTx {
   fx_rate: number | null
   income_type: 'dividendo' | 'jcp' | 'rendimento' | 'juros' | 'amortizacao' | 'outro' | null
   notes: string | null
+  created_at?: string
 }
 
 export interface MarketRate { household_id: string; code: 'CDI' | 'SELIC' | 'IPCA' | 'IBOV' | 'USD'; ref_month: string; value: number; source: string; updated_at: string }

@@ -33,7 +33,10 @@ export async function atualizarIndices(householdId: string, settings: HouseholdS
 
   for (const [code, serie] of Object.entries(SGS)) {
     try {
-      const dados = await getJSON<{ data: string; valor: string }[]>(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serie}/dados/ultimos/60?formato=json`)
+      // o BCB aceita no máximo 20 itens em "ultimos/N"; por isso usamos intervalo de datas (5 anos)
+      const ini = format(new Date(new Date().getFullYear() - 5, new Date().getMonth(), 1), 'dd/MM/yyyy')
+      const fim = format(new Date(), 'dd/MM/yyyy')
+      const dados = await getJSON<{ data: string; valor: string }[]>(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serie}/dados?formato=json&dataInicial=${ini}&dataFinal=${fim}`)
       const ordenados = dados.map((d) => ({ mes: isoDeBR(d.data), v: Number(d.valor) })).filter((d) => Number.isFinite(d.v)).sort((a, b) => a.mes.localeCompare(b.mes))
       ordenados.forEach((d) => linhas.push({ household_id: householdId, code, ref_month: d.mes, value: d.v, source: 'bcb', updated_at: agora }))
       anuais[code] = anualDeMensais(ordenados.map((d) => d.v))

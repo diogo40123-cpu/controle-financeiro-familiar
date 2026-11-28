@@ -21,6 +21,8 @@ import Cartoes from '@/pages/Cartoes'
 import Contas from '@/pages/Contas'
 import Orcamentos from '@/pages/Orcamentos'
 import Relatorios from '@/pages/Relatorios'
+import Investimentos from '@/pages/Investimentos'
+import Objetivos from '@/pages/Objetivos'
 
 /** Só deixa passar quem está logado E ligado a uma família. */
 function RequireAuth() {
@@ -67,6 +69,8 @@ const router = createBrowserRouter([
       { path: '/contas', element: <Contas /> },
       { path: '/orcamentos', element: <Orcamentos /> },
       { path: '/relatorios', element: <Relatorios /> },
+      { path: '/investimentos', element: <Investimentos /> },
+      { path: '/objetivos', element: <Objetivos /> },
       ...futuras.map((i) => ({ path: i.to, element: <EmBreve titulo={i.label} etapa={i.etapa!} /> })),
       { path: '*', element: <Navigate to="/" replace /> },
     ],
