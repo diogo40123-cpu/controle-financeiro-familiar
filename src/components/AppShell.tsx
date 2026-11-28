@@ -34,7 +34,7 @@ export const NAV: { grupo: string; itens: NavItem[] }[] = [
     { to: '/objetivos', label: 'Objetivos', icon: Target },
     { to: '/projecoes', label: 'Projeções', icon: TrendingUp },
     { to: '/relatorios', label: 'Relatórios', icon: ChartColumn },
-    { to: '/saude-financeira', label: 'Saúde financeira', icon: Activity, etapa: 6 },
+    { to: '/saude-financeira', label: 'Saúde financeira', icon: Activity },
   ]},
   { grupo: 'Ajustes', itens: [
     { to: '/categorias', label: 'Categorias', icon: Tags },

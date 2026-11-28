@@ -25,7 +25,7 @@ export default async function globalSetup() {
   const ok = (r: { error: { message: string } | null }, o: string) => { if (r.error) throw new Error(`${o}: ${r.error.message}`) }
   const del = async (t: string) => { const { error } = await admin.from(t).delete().eq('household_id', hh); if (error) throw new Error(`${t}: ${error.message}`) }
   for (const t of ['transactions', 'recurring_rules', 'budgets', 'vehicle_reminders', 'vehicles', 'invoices', 'cards', 'goals', 'investment_transactions', 'assets', 'market_rates', 'patrimony_snapshots', 'projections']) await del(t)
-  ok(await admin.from('household_settings').update({ expected_cdi_aa: null, expected_ipca_aa: null, expected_return_aa: null, usd_brl: null, rates_updated_at: null, brapi_token: null }).eq('household_id', hh), 'configurações')
+  ok(await admin.from('household_settings').update({ expected_cdi_aa: null, expected_ipca_aa: null, expected_return_aa: null, usd_brl: null, rates_updated_at: null, brapi_token: null, budget_rule: { necessidade: 50, desejo: 30, poupanca: 20 } }).eq('household_id', hh), 'configurações')
   ok(await admin.from('members').delete().eq('household_id', hh).eq('role', 'dependente'), 'dependentes')
   ok(await admin.from('members').update({ share_personal: true }).eq('household_id', hh), 'privacidade')
   // categorias criadas pelos testes

@@ -10,6 +10,7 @@ import { useAssets, useHouseholdSettings, useInvTx } from '@/hooks/data'
 import { posicao } from '@/lib/investimentos'
 import { startOfMonth, subMonths, endOfMonth } from 'date-fns'
 import { resumoCartao } from './Cartoes'
+import { useDiagnostico } from './SaudeFinanceira'
 import { gastoPorCategoria } from './Orcamentos'
 import { useTxEditor } from '@/components/TxEditor'
 import { formatBRL } from '@/lib/money'
@@ -52,6 +53,8 @@ export default function Inicio() {
     else if (g >= b.amount_cents * 0.8) alertas.push({ tone: 'warning', texto: `Orçamento de ${nome} em ${Math.round((g / b.amount_cents) * 100)}%`, link: '/orcamentos' })
   })
   const faturasAbertas = faturas.filter((f) => !f.paid_on && f.total_cents > 0)
+  const diag = useDiagnostico()
+  diag.alertas.filter((a) => a.nivel !== 'info').forEach((a) => alertas.push({ tone: a.nivel === 'critico' ? 'error' : 'warning', texto: a.titulo, link: '/saude-financeira' }))
   const { data: assets = [] } = useAssets()
   const { data: movs = [] } = useInvTx()
   const { data: hs } = useHouseholdSettings()
@@ -93,7 +96,8 @@ export default function Inicio() {
         </div>
       )}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link to="/saude-financeira"><Resumo titulo="Saúde financeira" valor={diag.carregando ? '…' : `${diag.nota.nota}/100`} /></Link>
         <Link to="/investimentos"><Resumo titulo="Patrimônio investido" valor={formatBRL(patrimonio)} /></Link>
         <Link to="/cartoes"><Resumo titulo="Faturas em aberto" valor={formatBRL(faturasAbertas.reduce((s, f) => s + f.total_cents, 0))} /></Link>
         <Link to="/contas"><Resumo titulo="Contas a pagar (7 dias)" valor={formatBRL(proximas.reduce((s, b) => s + b.amount_cents, 0))} /></Link>

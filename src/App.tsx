@@ -24,6 +24,7 @@ import Relatorios from '@/pages/Relatorios'
 import Investimentos from '@/pages/Investimentos'
 import Objetivos from '@/pages/Objetivos'
 import Projecoes from '@/pages/Projecoes'
+import SaudeFinanceira from '@/pages/SaudeFinanceira'
 
 /** Só deixa passar quem está logado E ligado a uma família. */
 function RequireAuth() {
@@ -73,6 +74,7 @@ const router = createBrowserRouter([
       { path: '/investimentos', element: <Investimentos /> },
       { path: '/objetivos', element: <Objetivos /> },
       { path: '/projecoes', element: <Projecoes /> },
+      { path: '/saude-financeira', element: <SaudeFinanceira /> },
       ...futuras.map((i) => ({ path: i.to, element: <EmBreve titulo={i.label} etapa={i.etapa!} /> })),
       { path: '*', element: <Navigate to="/" replace /> },
     ],
