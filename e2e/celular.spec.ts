@@ -1,0 +1,17 @@
+import { expect, test } from '@playwright/test'
+import { entrar } from './helpers'
+
+test('no celular: barra inferior, botão + e menu Mais', async ({ page }) => {
+  await entrar(page)
+  const atalhos = page.getByRole('navigation', { name: 'Atalhos' })
+  await expect(atalhos).toBeVisible()
+  await expect(page.getByRole('complementary')).toBeHidden()
+  await atalhos.getByRole('button', { name: 'Novo lançamento' }).click()
+  await expect(page.getByRole('dialog', { name: 'Quanto foi?' }).or(page.getByRole('dialog'))).toBeVisible()
+  await page.getByRole('button', { name: 'Fechar' }).click()
+  await atalhos.getByRole('button', { name: 'Mais' }).click()
+  await expect(page.getByRole('dialog').getByRole('link', { name: /Orçamentos/ })).toBeVisible()
+  // botões com pelo menos 44px de altura (toque)
+  const altura = await atalhos.getByRole('button', { name: 'Novo lançamento' }).evaluate((e) => e.getBoundingClientRect().height)
+  expect(altura).toBeGreaterThanOrEqual(44)
+})
