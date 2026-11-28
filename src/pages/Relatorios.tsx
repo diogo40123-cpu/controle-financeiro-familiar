@@ -282,7 +282,9 @@ function Evolucao({ txs, meses }: { txs: Txs; meses: string[] }) {
   const t = useChartTheme()
   const padrao = ['Energia elétrica', 'Água e esgoto', 'Combustível', 'Supermercado']
     .map((n) => cats.find((c) => c.name === n && c.kind === 'despesa')?.id).filter(Boolean) as string[]
-  const [sel, setSel] = useState<string[]>(padrao)
+  // null = ainda não mexeu: usa o padrão (calculado quando as categorias chegam)
+  const [escolha, setSel] = useState<string[] | null>(null)
+  const sel = escolha ?? padrao
   const dados = serieCategorias(txs, cats, sel, meses)
   const opcoes = cats.filter((c) => c.kind === 'despesa' && !c.archived)
   return (
