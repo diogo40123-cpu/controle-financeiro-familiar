@@ -106,6 +106,7 @@ test('bloqueio por PIN: pede ao reabrir, recusa PIN errado e libera o certo', as
 test('sem internet: lançamento fica na fila e é enviado quando volta', async ({ page, context }) => {
   await entrar(page)
   await irPara(page, 'Lançamentos')
+  await expect(page.getByRole('heading', { name: 'Lançamentos' })).toBeVisible()
   await context.setOffline(true)
   await page.getByRole('button', { name: 'Novo lançamento' }).click()
   await dialogo(page).getByLabel('Valor em reais').fill('7,77')
@@ -117,6 +118,16 @@ test('sem internet: lançamento fica na fila e é enviado quando volta', async (
   await expect(page.getByText(/Sem internet/)).toBeHidden({ timeout: 20_000 })
   await page.getByLabel('Buscar').fill('7,77')
   await expect(page.getByTestId('tx-row')).toHaveCount(1, { timeout: 15_000 })
+})
+
+test('sem internet ao abrir uma tela nova: espera a conexão em vez de quebrar', async ({ page, context }) => {
+  await entrar(page)
+  await context.setOffline(true)
+  await irPara(page, 'Projeções')
+  await page.waitForTimeout(1500)
+  await expect(page.getByText('Unexpected Application Error')).toHaveCount(0)
+  await context.setOffline(false)
+  await expect(page.getByRole('heading', { name: 'Projeções' })).toBeVisible({ timeout: 20_000 })
 })
 
 test('app instalável (PWA) e notificações', async ({ page, context }) => {

@@ -7,6 +7,9 @@ import { defineConfig, devices } from '@playwright/test'
  *
  * Uso: npm run test:e2e
  */
+// E2E_BASE_URL=https://... roda os testes contra o site publicado (sem subir servidor local)
+const externo = process.env.E2E_BASE_URL
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -17,7 +20,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e/relatorio' }]],
   use: {
-    baseURL: 'http://localhost:5175',
+    baseURL: externo ?? 'http://localhost:5175',
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     trace: 'retain-on-failure',
@@ -27,7 +30,7 @@ export default defineConfig({
     { name: 'computador', use: { ...devices['Desktop Chrome'] }, testIgnore: /celular\.spec\.ts/ },
     { name: 'celular', use: { ...devices['Pixel 7'] }, testMatch: /celular\.spec\.ts/ },
   ],
-  webServer: {
+  webServer: externo ? undefined : {
     // build de produção (o mesmo do app do Desktop); o modo dev recarrega a página sozinho
     command: 'npm run build && npx vite preview --port 5175 --strictPort --bypass-lock',
     url: 'http://localhost:5175',

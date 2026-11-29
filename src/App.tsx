@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
+import { carregarTela } from '@/lib/carregarTela'
+import { ErroTela } from '@/components/ErroTela'
 import { Navigate, Outlet, RouterProvider, createBrowserRouter, useLocation } from 'react-router'
 import { useAuth } from '@/auth/AuthProvider'
 import { ViewProvider } from '@/auth/ViewContext'
@@ -16,23 +18,23 @@ import NovaSenha from '@/pages/NovaSenha'
 import Inicio from '@/pages/Inicio'
 
 // Telas carregadas sob demanda (o app abre mais rápido, principalmente no celular)
-const Lancamentos = lazy(() => import('@/pages/Lancamentos'))
-const Rendas = lazy(() => import('@/pages/Rendas'))
-const Despesas = lazy(() => import('@/pages/Despesas'))
-const Cartoes = lazy(() => import('@/pages/Cartoes'))
-const Contas = lazy(() => import('@/pages/Contas'))
-const Orcamentos = lazy(() => import('@/pages/Orcamentos'))
-const Relatorios = lazy(() => import('@/pages/Relatorios'))
-const Investimentos = lazy(() => import('@/pages/Investimentos'))
-const Objetivos = lazy(() => import('@/pages/Objetivos'))
-const Projecoes = lazy(() => import('@/pages/Projecoes'))
-const SaudeFinanceira = lazy(() => import('@/pages/SaudeFinanceira'))
-const Categorias = lazy(() => import('@/pages/Categorias'))
-const Configuracoes = lazy(() => import('@/pages/Configuracoes'))
-const Historico = lazy(() => import('@/pages/Historico'))
-const BoasVindas = lazy(() => import('@/pages/BoasVindas'))
-const Exportar = lazy(() => import('@/pages/Exportar'))
-const EmBreve = lazy(() => import('@/pages/EmBreve'))
+const Lancamentos = carregarTela(() => import('@/pages/Lancamentos'))
+const Rendas = carregarTela(() => import('@/pages/Rendas'))
+const Despesas = carregarTela(() => import('@/pages/Despesas'))
+const Cartoes = carregarTela(() => import('@/pages/Cartoes'))
+const Contas = carregarTela(() => import('@/pages/Contas'))
+const Orcamentos = carregarTela(() => import('@/pages/Orcamentos'))
+const Relatorios = carregarTela(() => import('@/pages/Relatorios'))
+const Investimentos = carregarTela(() => import('@/pages/Investimentos'))
+const Objetivos = carregarTela(() => import('@/pages/Objetivos'))
+const Projecoes = carregarTela(() => import('@/pages/Projecoes'))
+const SaudeFinanceira = carregarTela(() => import('@/pages/SaudeFinanceira'))
+const Categorias = carregarTela(() => import('@/pages/Categorias'))
+const Configuracoes = carregarTela(() => import('@/pages/Configuracoes'))
+const Historico = carregarTela(() => import('@/pages/Historico'))
+const BoasVindas = carregarTela(() => import('@/pages/BoasVindas'))
+const Exportar = carregarTela(() => import('@/pages/Exportar'))
+const EmBreve = carregarTela(() => import('@/pages/EmBreve'))
 
 /** Só deixa passar quem está logado E ligado a uma família. */
 function RequireAuth() {
@@ -65,11 +67,12 @@ function RequireAuth() {
 const futuras = NAV.flatMap((g) => g.itens).filter((i) => i.etapa)
 
 const router = createBrowserRouter([
-  { path: '/login', element: <Login /> },
+  { path: '/login', element: <Login />, errorElement: <ErroTela /> },
   { path: '/recuperar-senha', element: <RecuperarSenha /> },
   { path: '/nova-senha', element: <NovaSenha /> },
   {
     element: <RequireAuth />,
+    errorElement: <ErroTela />,
     children: [
       { path: '/', element: <Inicio /> },
       { path: '/boas-vindas', element: <BoasVindas /> },

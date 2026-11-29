@@ -1,0 +1,12 @@
+# Nunca enviar para a Vercel: chaves, senhas, backups e arquivos locais
+.env
+.env.*
+!.env.example
+backups/
+test-results/
+e2e/relatorio/
+supabase/.temp/
+SKILLS BÁSICAS - cópia/
+dist/
+node_modules/
+*.tsbuildinfo

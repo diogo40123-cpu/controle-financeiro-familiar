@@ -11,3 +11,5 @@ e2e/relatorio
 test-results
 *.tsbuildinfo
 backups/
+.vercel
+.env*

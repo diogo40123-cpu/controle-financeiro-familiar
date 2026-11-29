@@ -15,11 +15,12 @@ import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
 config({ path: '.env.local', quiet: true })
-const emails = process.argv.slice(2)
+const emails = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 if (!emails.length) { console.error('Informe os e-mails.'); process.exit(1) }
 
 const admin = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
-const redirectTo = 'http://localhost:5173/nova-senha'
+// links abrem o site publicado (use --local para o app do Mac)
+const redirectTo = process.argv.includes('--local') ? 'http://localhost:5173/nova-senha' : 'https://financas-ornelas.vercel.app/nova-senha'
 
 const itens = []
 for (const email of emails) {
@@ -39,7 +40,7 @@ const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Def
 Os links valem <b>1 hora</b> e funcionam <b>uma vez só</b>.</p>
 <p>Depois que a primeira pessoa definir a senha, clique em <b>Sair</b> no app antes de usar o segundo link.</p>
 ${itens.map((i) => `<p><a href="${esc(i.link)}" style="display:inline-block;padding:14px 20px;background:#0f766e;color:#fff;border-radius:12px;text-decoration:none;font-weight:600">${esc(i.nome)}: definir senha</a><br><small>${esc(i.email)}</small></p>`).join('')}
-<p style="color:#64748b;font-size:13px">O app precisa estar aberto (ícone "Finanças da Família" no Desktop). Esta página é apagada sozinha em 1 hora.</p>
+<p style="color:#64748b;font-size:13px">Os links abrem o app publicado (funciona no celular também). Esta página é apagada sozinha em 1 hora.</p>
 </body></html>`
 
 const dir = resolve('supabase/.temp')

@@ -13,10 +13,19 @@ import type { Asset, HouseholdSettings } from './types'
 
 const SGS = { CDI: 4391, IPCA: 433, SELIC: 4390 } as const
 
-async function getJSON<T>(url: string): Promise<T> {
-  const r = await fetch(url, { headers: { Accept: 'application/json' } })
-  if (!r.ok) throw new Error(`Falha ao consultar ${new URL(url).hostname} (${r.status}).`)
-  return r.json() as Promise<T>
+/** Busca JSON com até 3 tentativas (as APIs públicas, como a do Banco Central, às vezes oscilam). */
+async function getJSON<T>(url: string, tentativas = 3): Promise<T> {
+  let ultimo: unknown
+  for (let i = 0; i < tentativas; i++) {
+    try {
+      const r = await fetch(url, { headers: { Accept: 'application/json' } })
+      if (r.ok) return (await r.json()) as T
+      ultimo = new Error(`Falha ao consultar ${new URL(url).hostname} (${r.status}).`)
+      if (r.status >= 400 && r.status < 500 && r.status !== 429) break   // erro do pedido: não adianta repetir
+    } catch (e) { ultimo = e }
+    await new Promise((res) => setTimeout(res, 600 * (i + 1)))
+  }
+  throw ultimo instanceof Error ? new Error(`Falha ao consultar ${new URL(url).hostname}: ${ultimo.message}`) : ultimo
 }
 
 /** "01/11/2026" -> "2026-11-01" */

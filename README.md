@@ -60,7 +60,13 @@ Para aplicar novas migrations no banco: `npm run db:push`.
 
 ---
 
-## Publicar na internet (para usar no celular, de qualquer lugar)
+## Publicado
+
+- **Endereço:** https://financas-ornelas.vercel.app (Vercel, projeto `financas-familia`).
+- **Deploy automático:** cada `git push` para a branch `main` atualiza o site.
+- Testes contra o site publicado: `E2E_BASE_URL=https://financas-ornelas.vercel.app npm run test:e2e`.
+
+## Publicar do zero (outra conta ou outro projeto)
 
 O código está no GitHub (repositório privado). Os passos usam a **Vercel** (grátis):
 
