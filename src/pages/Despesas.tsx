@@ -66,7 +66,9 @@ export default function Despesas() {
     <>
       <PageHeader title="Despesas" actions={
         aba === 'cartoes'
-          ? <Button disabled={!cards.length} onClick={() => openNew({ kind: 'despesa', payment_method: 'cartao_credito', card_id: cards.find((c) => !c.archived)?.id ?? null })}><Plus className="size-4" /> Compra no cartão</Button>
+          ? (cards.length
+            ? <Button onClick={() => openNew({ kind: 'despesa', payment_method: 'cartao_credito', card_id: cards.find((c) => !c.archived)?.id ?? null })}><Plus className="size-4" /> Compra no cartão</Button>
+            : <Button disabled={!cats.length} onClick={() => openNew({ kind: 'despesa', category_id: cats.find((c) => c.name === 'Fatura do cartão' && !c.parent_id)?.id ?? '', payment_method: 'pix', status: 'a_pagar' })}><Plus className="size-4" /> Lançar fatura</Button>)
           : <Button disabled={!cats.length} onClick={() => openNew({ kind: 'despesa', category_id: primeiraCat?.id ?? '' })}><Plus className="size-4" /> Nova despesa</Button>
       } />
 
@@ -236,9 +238,52 @@ function AbaCartoes({ despesasMes, totalMes, mes, cards, catById, filtro, setFil
   const parcelas = noCartao.filter((t) => t.installment_total)
   const porCartao = agrupar(noCartao, (t) => t.card_id!)
   const porPessoa = agrupar(noCartao, (t) => t.owner_member_id ?? 'familia')
+  // faturas lançadas como conta (categoria "Fatura do cartão"), sem cartão cadastrado
+  const idFatura = [...catById.values()].find((c) => c.name === 'Fatura do cartão' && !c.parent_id)?.id
+  const faturasLancadas = despesasMes.filter((t) => idFatura && (t.category_id === idFatura || catById.get(t.category_id)?.parent_id === idFatura))
+  const totalLancadas = faturasLancadas.reduce((s, t) => s + t.amount_cents, 0)
+  const { openNew, openEdit } = useTxEditor()
+  const lancarFatura = () => openNew({ kind: 'despesa', category_id: idFatura ?? '', payment_method: 'pix', status: 'a_pagar' })
+
+  const blocoFaturasLancadas = (
+    <Card className="mb-5">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-semibold">Faturas lançadas (sem cartão cadastrado)</h2>
+          <p className="text-xs text-slate-500">Valor total da fatura lançado como conta, na categoria "Fatura do cartão".</p>
+        </div>
+        <Button variant="secondary" onClick={lancarFatura} disabled={!idFatura} data-testid="lancar-fatura"><Plus className="size-4" /> Lançar fatura</Button>
+      </div>
+      {faturasLancadas.length === 0 ? <p className="text-sm text-slate-500">Nenhuma fatura lançada neste mês.</p> : (
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800" data-testid="faturas-lancadas">
+          {faturasLancadas.map((t) => (
+            <li key={t.id}>
+              <button onClick={() => openEdit(t)} className="flex w-full items-center gap-3 py-2 text-left text-sm">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><CardIcon className="size-4" /></span>
+                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{t.description || 'Fatura do cartão'}</span>
+                  <span className="text-xs text-slate-500">{t.status === 'a_pagar' ? `vence ${formatDate(t.due_on ?? t.occurred_on)}` : `paga em ${formatDate(t.paid_on ?? t.occurred_on)}`} · {memberName(t.owner_member_id)}</span></span>
+                {t.status === 'a_pagar' && <Badge tone={(t.due_on ?? t.occurred_on) < format(new Date(), 'yyyy-MM-dd') ? 'red' : 'amber'}>a pagar</Badge>}
+                <span className="font-semibold tabular-nums">{formatBRL(t.amount_cents)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {cards.length > 0 && faturasLancadas.length > 0 && <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">Se algum destes cartões também está cadastrado com as compras lançadas, o gasto aparece duas vezes.</p>}
+    </Card>
+  )
 
   if (!cards.length) {
-    return <Card className="py-10 text-center"><CardIcon className="mx-auto mb-3 size-10 text-slate-400" /><p className="font-medium">Nenhum cartão cadastrado</p><p className="mt-1 text-sm text-slate-500">Cadastre em <Link to="/cartoes" className="font-medium text-brand-700 underline">Cartões</Link>.</p></Card>
+    return (
+      <>
+        <div className="mb-5 grid gap-3 sm:grid-cols-2">
+          <Stat label="Faturas lançadas no mês" value={formatBRL(totalLancadas)} sub={`${faturasLancadas.length} fatura(s)`} />
+          <Stat label="Parte do total de despesas" value={totalMes ? `${Math.round((totalLancadas / totalMes) * 100)}%` : '—'} sub={`Total do mês: ${formatBRL(totalMes)}`} />
+        </div>
+        {blocoFaturasLancadas}
+        <Card className="text-center"><p className="text-sm text-slate-500">Quer as compras uma a uma, com parcelas e faturas automáticas? Cadastre o cartão em <Link to="/cartoes" className="font-medium text-brand-700 underline">Cartões</Link> (opcional).</p></Card>
+      </>
+    )
   }
 
   return (
@@ -246,8 +291,10 @@ function AbaCartoes({ despesasMes, totalMes, mes, cards, catById, filtro, setFil
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <Stat label="Compras no cartão no mês" value={formatBRL(totalCartao)} sub={`${noCartao.length} lançamento(s), de todos os módulos`} />
         <Stat label="Parte do total de despesas" value={totalMes ? `${Math.round((totalCartao / totalMes) * 100)}%` : '—'} sub={`Total do mês: ${formatBRL(totalMes)}`} />
-        <Stat label="Faturas que vencem no mês" value={formatBRL(vencemNoMes.reduce((s, f) => s + f.total_cents, 0))} sub={`${vencemNoMes.length} fatura(s) · inclui parcelas`} />
+        <Stat label="Faturas que vencem no mês" value={formatBRL(vencemNoMes.reduce((s, f) => s + f.total_cents, 0) + totalLancadas)} sub={`${vencemNoMes.length + faturasLancadas.length} fatura(s) · inclui parcelas${faturasLancadas.length ? ' e lançadas' : ''}`} />
       </div>
+
+      {(faturasLancadas.length > 0 || !noCartao.length) && blocoFaturasLancadas}
 
       <div className="mb-5 grid gap-5 lg:grid-cols-2">
         <Card>

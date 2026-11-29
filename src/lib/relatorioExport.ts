@@ -132,11 +132,17 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
 
   if (quer('cartoes')) {
     const fat = e.faturas.filter((f) => f.due_date >= e.inicio && f.due_date <= e.fim && f.total_cents > 0).sort((a, b) => a.due_date.localeCompare(b.due_date))
+    // faturas lançadas como conta (categoria "Fatura do cartão", sem cartão cadastrado)
+    const idFatura = e.cats.find((c) => c.name === 'Fatura do cartão' && !c.parent_id)?.id
+    const manuais = e.txs.filter((t) => t.kind === 'despesa' && idFatura && pai(t.category_id) === idFatura)
     secoes.push({
-      id: 'cartoes', titulo: 'Cartões e faturas', descricao: 'Faturas com vencimento no período (inclui parcelas).',
+      id: 'cartoes', titulo: 'Cartões e faturas', descricao: 'Faturas com vencimento no período (inclui parcelas) e faturas lançadas como conta.',
       colunas: [{ titulo: 'Cartão', tipo: 'texto', largura: 22 }, { titulo: 'Final', tipo: 'texto', largura: 8 }, { titulo: 'Fechamento', tipo: 'data', largura: 12 }, { titulo: 'Vencimento', tipo: 'data', largura: 12 }, { titulo: 'Situação', tipo: 'texto', largura: 10 }, { titulo: 'Total', tipo: 'moeda' }],
-      linhas: fat.map((f) => { const c = e.cards.find((k) => k.id === f.card_id); return [c?.name ?? '', c?.last4 ?? '', f.closing_date, f.due_date, invoiceStatus(f, hoje), r(f.total_cents)] }),
-      totais: ['Total', '', '', '', '', r(fat.reduce((s, f) => s + f.total_cents, 0))],
+      linhas: [
+        ...fat.map((f) => { const c = e.cards.find((k) => k.id === f.card_id); return [c?.name ?? '', c?.last4 ?? '', f.closing_date, f.due_date, invoiceStatus(f, hoje), r(f.total_cents)] }),
+        ...manuais.map((t) => [t.description || 'Fatura do cartão', '', '', t.due_on ?? t.occurred_on, t.status === 'pago' ? 'paga (lançada)' : 'a pagar (lançada)', r(t.amount_cents)]),
+      ],
+      totais: ['Total', '', '', '', '', r(fat.reduce((s, f) => s + f.total_cents, 0) + manuais.reduce((s, t) => s + t.amount_cents, 0))],
     })
   }
 

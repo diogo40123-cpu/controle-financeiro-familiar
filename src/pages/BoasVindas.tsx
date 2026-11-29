@@ -26,7 +26,7 @@ const PASSOS = [
 const CONTAS = [
   { nome: 'Aluguel', sub: 'Aluguel' }, { nome: 'Financiamento do imóvel', sub: 'Financiamento' }, { nome: 'Condomínio', sub: 'Condomínio' },
   { nome: 'Luz', sub: 'Energia elétrica' }, { nome: 'Água', sub: 'Água e esgoto' }, { nome: 'Gás', sub: 'Gás' }, { nome: 'Internet', sub: 'Internet' },
-  { nome: 'Plano de saúde', sub: 'Plano de saúde' }, { nome: 'Escola', sub: 'Mensalidade' }, { nome: 'Academia', sub: 'Academia' },
+  { nome: 'Plano de saúde', sub: 'Plano de saúde' }, { nome: 'Fatura do cartão', sub: 'Fatura do cartão' }, { nome: 'Escola', sub: 'Mensalidade' }, { nome: 'Academia', sub: 'Academia' },
 ]
 
 export default function BoasVindas() {
@@ -175,7 +175,7 @@ function PassoCartoes() {
   }
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-600 dark:text-slate-400">Só os 4 últimos dígitos. Nunca o número completo, o CVV ou senhas.</p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">Opcional. Cadastre o cartão para lançar as compras uma a uma (com parcelas e faturas automáticas). Se preferir lançar só o valor da fatura, use a conta fixa "Fatura do cartão" no passo anterior e pule este. Só os 4 últimos dígitos; nunca o número completo, o CVV ou senhas.</p>
       {lista.length > 0 && <ul className="text-sm">{lista.map((k) => <li key={k.id} className="flex items-center gap-1"><Check className="size-4 text-emerald-600" /> {k.name}{k.last4 ? ` •••• ${k.last4}` : ''}</li>)}</ul>}
       {erro && <Alert tone="error">{erro}</Alert>}
       <div className="grid grid-cols-2 gap-3">

@@ -47,7 +47,7 @@ const DESCONTOS_SUGERIDOS = ['INSS', 'IR', 'Plano de saúde', 'Consignado', 'Pre
 
 /** Que campos extras mostrar para a categoria escolhida. */
 function extrasDaCategoria(cat: Category | undefined, cats: Category[]) {
-  if (!cat) return { salario: false, consumo: null as null | 'kWh' | 'm3', veiculo: false, combustivel: false, saude: false }
+  if (!cat) return { salario: false, consumo: null as null | 'kWh' | 'm3', veiculo: false, combustivel: false, saude: false, fatura: false }
   const pai = cat.parent_id ? cats.find((c) => c.id === cat.parent_id) : cat
   const nomes = [cat.name, pai?.name ?? ''].map((n) => n.toLowerCase())
   return {
@@ -56,6 +56,7 @@ function extrasDaCategoria(cat: Category | undefined, cats: Category[]) {
     veiculo: cat.module === 'veiculo',
     combustivel: nomes.includes('combustível') || (pai?.name.toLowerCase() === 'combustível'),
     saude: cat.module === 'saude' || nomes.some((n) => n.includes('saúde infantil')),
+    fatura: nomes.includes('fatura do cartão'),
   }
 }
 
@@ -126,6 +127,7 @@ function TxForm({ initial, onClose }: { initial: TxDraft; onClose: () => void })
       consumption_unit: e.consumo, consumption: e.consumo ? x.consumption : null,
       vehicle_id: e.veiculo ? (x.vehicle_id ?? (vehicles.filter((v) => !v.archived).length === 1 ? vehicles.find((v) => !v.archived)!.id : null)) : null,
       reimbursable: e.saude ? x.reimbursable : false, tax_deductible: e.saude ? x.tax_deductible : false,
+      ...(e.fatura ? { payment_method: x.payment_method === 'cartao_credito' ? 'pix' : x.payment_method, card_id: null, installments: 1, ...(x.id ? {} : { status: 'a_pagar' as const, due_on: x.due_on ?? x.occurred_on }) } : {}),
     }))
   }
 
@@ -199,12 +201,19 @@ function TxForm({ initial, onClose }: { initial: TxDraft; onClose: () => void })
           <OwnerSelect id="tx-dono" value={d.owner_member_id} onChange={(v) => set({ owner_member_id: v })} />
         </div>
 
-        <Input id="tx-descricao" label="Descrição" placeholder={cat?.name ?? 'Ex.: Mercado do mês'} value={d.description} maxLength={200} onChange={(e) => set({ description: e.target.value })} />
+        {ex.fatura && (
+          <Alert tone="info">
+            <p>Lance aqui o <strong>valor total da fatura</strong>, sem precisar cadastrar o cartão. Use "A pagar" com o vencimento; com "Repetir todo mês", ela volta todo mês para você só ajustar o valor.</p>
+            {cards.length > 0 && <p className="mt-1"><strong>Atenção:</strong> se as compras deste cartão já são lançadas uma a uma (cartão cadastrado), não lance a fatura também: o gasto contaria duas vezes.</p>}
+          </Alert>
+        )}
+
+        <Input id="tx-descricao" label="Descrição" placeholder={ex.fatura ? 'Ex.: Fatura Nubank' : cat?.name ?? 'Ex.: Mercado do mês'} value={d.description} maxLength={200} onChange={(e) => set({ description: e.target.value })} />
 
         <Select id="tx-forma" label={d.kind === 'receita' ? 'Recebido por' : 'Forma de pagamento'} value={d.payment_method ?? ''}
           onChange={(e) => set({ payment_method: (e.target.value || null) as PaymentMethod | null, card_id: e.target.value === 'cartao_credito' ? d.card_id : null, installments: e.target.value === 'cartao_credito' ? d.installments : 1 })}>
           <option value="">—</option>
-          {PAYMENT_METHODS.filter((p) => d.kind === 'despesa' || p.id !== 'cartao_credito').map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          {PAYMENT_METHODS.filter((p) => (d.kind === 'despesa' && !ex.fatura) || p.id !== 'cartao_credito').map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
         </Select>
 
         {isCard && (
@@ -334,7 +343,7 @@ function QuickAdd({ onClose, onMore }: { onClose: () => void; onMore: (d: TxDraf
     const q = busca.trim().toLowerCase()
     const lista = desp.filter((c) => !q || c.name.toLowerCase().includes(q) || nomePai(c)?.toLowerCase().includes(q))
     const favoritas = d.kind === 'despesa'
-      ? ['Supermercado', 'Restaurantes', 'Delivery', 'Gasolina', 'Medicamentos', 'Lanches e café', 'Feira', 'Lazer', 'Roupas', 'Estacionamento', 'Presentes']
+      ? ['Supermercado', 'Restaurantes', 'Delivery', 'Gasolina', 'Fatura do cartão', 'Medicamentos', 'Lanches e café', 'Feira', 'Lazer', 'Roupas', 'Estacionamento', 'Presentes']
       : ['Salário', 'Freelas', 'Vendas', 'Reembolsos']
     const ordenada = [...lista].sort((a, b) => {
       const fa = favoritas.indexOf(a.name), fb = favoritas.indexOf(b.name)
