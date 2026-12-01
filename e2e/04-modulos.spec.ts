@@ -7,7 +7,7 @@ test('orçamento: alerta quando estoura', async ({ page }) => {
   await entrar(page)
   await irPara(page, 'Orçamentos')
   const linha = page.getByTestId('orcamento').filter({ has: page.getByText('Alimentação', { exact: true }) })
-  await linha.getByLabel('Valor em reais').fill('100')
+  await linha.getByLabel('Valor em reais').fill('10')   // os testes anteriores já lançaram mais que isso hoje
   await linha.getByLabel('Valor em reais').press('Tab')
   await expect(page.getByText(/Orçamento estourado: .*Alimentação/)).toBeVisible()
   await expect(linha.getByRole('progressbar')).toBeVisible()

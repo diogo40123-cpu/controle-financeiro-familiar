@@ -50,7 +50,8 @@ function RequireAuth() {
       </AuthLayout>
     )
   }
-  if (settings && !settings.onboarded && location.pathname !== '/boas-vindas') return <Navigate to="/boas-vindas" replace />
+  // Primeiro acesso guiado: oferecido UMA vez, ao abrir o Início; nunca bloqueia o menu
+  if (settings && !settings.onboarded && location.pathname === '/') return <Navigate to="/boas-vindas" replace />
   return (
     <ViewProvider>
       <TxEditorProvider>

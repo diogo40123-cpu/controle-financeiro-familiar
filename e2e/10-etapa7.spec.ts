@@ -23,6 +23,18 @@ test('primeiro acesso guiado: rendas, contas fixas, cartão, veículo', async ({
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveURL(/boas-vindas/)
   await expect(page.getByRole('heading', { name: /Bem-vindo\(a\), Sam/ })).toBeVisible()
+  // a família já tem dados: o guia avisa que é opcional
+  await expect(page.getByTestId('familia-ja-comecou')).toContainText('já começou')
+  // o guia NÃO prende: dá para abrir outra tela e ver os lançamentos de quem já usa
+  await irPara(page, 'Lançamentos')
+  await expect(page).toHaveURL(/lancamentos/)
+  await expect(page.getByTestId('tx-row').first()).toBeVisible()
+  await irPara(page, 'Início')
+  await expect(page).not.toHaveURL(/boas-vindas/)
+  // e dá para refazer pelo menu de Configurações
+  await irPara(page, 'Configurações')
+  await page.getByRole('button', { name: 'Refazer o primeiro acesso guiado' }).click()
+  await expect(page).toHaveURL(/boas-vindas/)
   await page.getByTestId('proximo').click()
   await page.getByLabel('Salário líquido de Sam (demo)').fill('6.400,00')
   await page.getByRole('button', { name: 'Salvar' }).last().click()

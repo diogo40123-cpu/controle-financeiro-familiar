@@ -15,7 +15,7 @@ import { Badge, CategorySelect, IconBtn, MoneyInput, OwnerSelect, ProgressBar, S
 import { Alert, Button, Card, Input, Modal, PageHeader, Select, Spinner } from '@/components/ui'
 import { supabase, mensagemErro } from '@/lib/supabase'
 import { marcarFaturaPaga } from '@/lib/txService'
-import { invoiceStatus } from '@/lib/invoice'
+import { diaDentroDaUltimaFaturaFechada, invoiceStatus } from '@/lib/invoice'
 import { parseArquivoFatura, type LinhaImportada } from '@/lib/importar'
 import { formatBRL } from '@/lib/money'
 import { formatDate, formatMonth } from '@/lib/dates'
@@ -24,6 +24,8 @@ import type { CreditCard, InvoiceTotal } from '@/lib/types'
 import { cn } from '@/lib/cn'
 
 const hojeISO = () => format(new Date(), 'yyyy-MM-dd')
+
+
 const STATUS_TONE = { aberta: 'sky', fechada: 'amber', vencida: 'red', paga: 'emerald' } as const
 
 /** Resumo de um cartão a partir das faturas. */
@@ -274,11 +276,7 @@ function ImportarModal({ card, onClose }: { card: CreditCard; onClose: () => voi
   const [linhas, setLinhas] = useState<LinhaPreview[] | null>(null)
   const [catPadrao, setCatPadrao] = useState('')
   const [dono, setDono] = useState<string | null>(card.owner_member_id ?? me?.id ?? null)
-  const [destino, setDestino] = useState(() => {
-    // padrão: fatura que vence no próximo dia de vencimento
-    const h = new Date()
-    return format(new Date(h.getFullYear(), h.getMonth(), Math.min(card.closing_day, 28) - 1), 'yyyy-MM-dd')
-  })
+  const [destino, setDestino] = useState(() => diaDentroDaUltimaFaturaFechada(card.closing_day, new Date()))
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [feito, setFeito] = useState<number | null>(null)

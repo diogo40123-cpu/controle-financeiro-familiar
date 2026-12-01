@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addMonthsISO, invoiceDates, invoiceStatus, splitInstallments } from './invoice'
+import { addMonthsISO, diaDentroDaUltimaFaturaFechada, invoiceDates, invoiceStatus, splitInstallments } from './invoice'
 
 // Mesmos casos testados no banco (F1–F5)
 describe('invoiceDates (igual ao banco)', () => {
@@ -37,4 +37,20 @@ describe('invoiceStatus', () => {
     ['2027-03-01', 'aberta'], ['2027-03-10', 'fechada'], ['2027-03-17', 'fechada'], ['2027-03-18', 'vencida'],
   ])('%s -> %s', (hoje, st) => expect(invoiceStatus(inv, hoje)).toBe(st))
   it('paga', () => expect(invoiceStatus({ ...inv, paid_on: '2027-03-15' }, '2027-04-01')).toBe('paga'))
+})
+
+describe('importação: sugere a última fatura fechada', () => {
+  it.each([
+    ['2026-12-01', 10, '2026-11-09'],   // antes do fechamento do mês: a de novembro
+    ['2026-11-28', 10, '2026-11-09'],   // depois do fechamento: a deste mês
+    ['2026-12-10', 10, '2026-12-09'],   // no dia do fechamento ela já fechou
+    ['2027-03-15', 31, '2027-02-27'],   // fecha dia 31: em fevereiro vira 28
+  ])('hoje %s, fecha dia %i -> %s', (hoje, dia, esperado) => {
+    const [y, m, d] = hoje.split('-').map(Number)
+    expect(diaDentroDaUltimaFaturaFechada(dia, new Date(y, m - 1, d))).toBe(esperado)
+  })
+  it('a data sugerida cai numa fatura que já fechou', () => {
+    const sug = diaDentroDaUltimaFaturaFechada(10, new Date(2026, 11, 1))
+    expect(invoiceDates(10, 17, sug).closing <= '2026-12-01').toBe(true)
+  })
 })

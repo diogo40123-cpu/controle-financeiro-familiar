@@ -2,7 +2,7 @@
  * Primeiro acesso guiado: rendas, contas fixas, cartões e veículos.
  * Cada passo grava na hora; dá para pular qualquer passo ou tudo.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { format } from 'date-fns'
 import { Car, Check, CreditCard, House, PartyPopper, Plus, Wallet } from 'lucide-react'
@@ -36,6 +36,19 @@ export default function BoasVindas() {
   const concluir = async () => { await updateSettings({ onboarded: true }); navigate('/', { replace: true }) }
   const P = PASSOS[passo]
 
+  // O guia é oferecido uma vez só: ao abrir, já fica marcado como visto
+  // (dá para refazer em Configurações). Assim ele nunca prende ninguém nesta tela.
+  const { settings } = useAuth()
+  useEffect(() => { if (settings && !settings.onboarded) updateSettings({ onboarded: true }).catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A família já tem dados? (ex.: o outro já começou a usar)
+  const [jaTem, setJaTem] = useState<{ tx: number; quem: string } | null>(null)
+  useEffect(() => {
+    supabase.from('transactions').select('created_by', { count: 'exact' }).limit(1).then(({ data, count }) => {
+      if (count) setJaTem({ tx: count, quem: members.find((m) => m.user_id === data?.[0]?.created_by && m.id !== me?.id)?.display_name ?? 'Alguém da família' })
+    })
+  }, [members, me])
+
   return (
     <div className="mx-auto max-w-2xl">
       <ol className="mb-6 flex items-center gap-1" aria-label={`Passo ${passo + 1} de ${PASSOS.length}`}>
@@ -49,6 +62,14 @@ export default function BoasVindas() {
         ))}
       </ol>
 
+      {jaTem && (
+        <div className="mb-4" data-testid="familia-ja-comecou">
+          <Alert tone="info">
+            <p><strong>{jaTem.quem} já começou:</strong> a família já tem {jaTem.tx} lançamento(s). Este passo a passo é opcional.</p>
+            <Button className="mt-2" onClick={concluir}>Ir para o app</Button>
+          </Alert>
+        </div>
+      )}
       <Card>
         <h1 className="mb-1 text-xl font-bold">{P.id === 'inicio' ? `Bem-vindo(a), ${me?.display_name}!` : P.titulo}</h1>
         {P.id === 'inicio' && (

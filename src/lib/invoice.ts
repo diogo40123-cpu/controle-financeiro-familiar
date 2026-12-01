@@ -3,7 +3,7 @@
  * (app.invoice_dates em supabase/migrations/..._etapa2.sql): o banco decide,
  * e aqui usamos a mesma regra para mostrar "cai na fatura de …" antes de salvar.
  */
-import { addMonths, format, lastDayOfMonth, parseISO, startOfMonth } from 'date-fns'
+import { addMonths, format, lastDayOfMonth, parseISO, startOfMonth, subDays, subMonths } from 'date-fns'
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 
@@ -50,4 +50,14 @@ export function invoiceStatus(inv: { closing_date: string; due_date: string; pai
   if (todayISO < inv.closing_date) return 'aberta' as const
   if (todayISO > inv.due_date) return 'vencida' as const
   return 'fechada' as const
+}
+
+/**
+ * Para importar: um dia dentro da ÚLTIMA fatura já fechada (é a que o banco deixa
+ * exportar). Ex.: fecha dia 10; hoje 01/12 -> última fechou 10/11 -> sugere 09/11.
+ */
+export function diaDentroDaUltimaFaturaFechada(closingDay: number, hoje: Date): string {
+  const fechamentoDoMes = clampDay(startOfMonth(hoje), closingDay)
+  const ultimoFechamento = hoje >= fechamentoDoMes ? fechamentoDoMes : clampDay(startOfMonth(subMonths(hoje, 1)), closingDay)
+  return format(subDays(ultimoFechamento, 1), 'yyyy-MM-dd')
 }

@@ -142,6 +142,7 @@ export default function Configuracoes() {
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => navigate('/nova-senha')}><KeyRound className="size-4" /> Trocar senha</Button>
               <Button variant="danger" onClick={() => signOut()}><LogOut className="size-4" /> Sair</Button>
+              <Button variant="ghost" onClick={() => navigate('/boas-vindas')}>Refazer o primeiro acesso guiado</Button>
             </div>
           </div>
         </Card>
