@@ -34,6 +34,7 @@ const Configuracoes = carregarTela(() => import('@/pages/Configuracoes'))
 const Historico = carregarTela(() => import('@/pages/Historico'))
 const BoasVindas = carregarTela(() => import('@/pages/BoasVindas'))
 const Exportar = carregarTela(() => import('@/pages/Exportar'))
+const DivisaoRenda = carregarTela(() => import('@/pages/DivisaoRenda'))
 const EmBreve = carregarTela(() => import('@/pages/EmBreve'))
 
 /** Só deixa passar quem está logado E ligado a uma família. */
@@ -93,6 +94,7 @@ const router = createBrowserRouter([
       { path: '/projecoes', element: <Projecoes /> },
       { path: '/saude-financeira', element: <SaudeFinanceira /> },
       { path: '/exportar', element: <Exportar /> },
+      { path: '/divisao-renda', element: <DivisaoRenda /> },
       ...futuras.map((i) => ({ path: i.to, element: <EmBreve titulo={i.label} etapa={i.etapa!} /> })),
       { path: '*', element: <Navigate to="/" replace /> },
     ],

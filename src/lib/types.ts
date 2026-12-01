@@ -40,6 +40,7 @@ export interface Category {
   budget_group: BudgetGroup | null
   sort_order: number
   archived: boolean
+  income_division_id?: string | null
 }
 
 export interface Transaction {

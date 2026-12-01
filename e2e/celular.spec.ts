@@ -15,3 +15,13 @@ test('no celular: barra inferior, botão + e menu Mais', async ({ page }) => {
   const altura = await atalhos.getByRole('button', { name: 'Novo lançamento' }).evaluate((e) => e.getBoundingClientRect().height)
   expect(altura).toBeGreaterThanOrEqual(44)
 })
+
+test('no celular: divisão da renda em cartões, sem rolar para o lado', async ({ page }) => {
+  await entrar(page)
+  await page.goto('/divisao-renda')
+  await expect(page.getByTestId('cartoes-divisao')).toBeVisible()
+  await expect(page.getByTestId('tabela-divisao')).toBeHidden()
+  await expect(page.getByTestId('cartoes-divisao')).toContainText('Custos Fixos (CF)')
+  const larguraExtra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(larguraExtra).toBeLessThanOrEqual(1)
+})
