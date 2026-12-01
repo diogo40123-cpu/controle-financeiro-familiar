@@ -76,9 +76,10 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 
 function ViewSelector() {
   const { view, setView } = useView()
-  const { partner } = useAuth()
+  const { me, partner } = useAuth()
+  // mostra o nome de quem está usando (ex.: Diogo | Gleice | Família)
   const opcoes: { id: ViewMode; label: string }[] = [
-    { id: 'minha', label: 'Minha' },
+    { id: 'minha', label: me?.display_name ?? 'Minha' },
     { id: 'conjuge', label: partner?.display_name ?? 'Cônjuge' },
     { id: 'familia', label: 'Família' },
   ]

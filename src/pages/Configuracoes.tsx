@@ -126,7 +126,7 @@ export default function Configuracoes() {
             </Select>
             <Select label="Visão ao abrir o app" value={settings?.default_view ?? 'familia'} onChange={(e) => salvarPreferencia({ default_view: e.target.value as ViewMode })}>
               <option value="familia">Família</option>
-              <option value="minha">Minha</option>
+              <option value="minha">{me?.display_name ?? 'Minha'}</option>
               <option value="conjuge">{partner?.display_name ?? 'Cônjuge'}</option>
             </Select>
           </div>

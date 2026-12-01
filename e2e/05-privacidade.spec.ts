@@ -34,10 +34,12 @@ test('gasto pessoal oculto pelo cônjuge some para o titular (e volta)', async (
   await expect(page.getByRole('switch', { name: /pode ver meus gastos pessoais/ })).toHaveAttribute('aria-checked', 'true')
 })
 
-test('visões Minha / Cônjuge / Família mudam os números', async ({ page }) => {
+test('visões (nome de quem usa / cônjuge / Família) mudam os números', async ({ page }) => {
   await entrar(page)
+  // o topo mostra o nome de quem está usando, não "Minha"
+  await expect(page.getByRole('radiogroup', { name: 'Visão' })).toHaveText(/Alex \(demo\)\s*Sam \(demo\)\s*Família/)
   const receitas = () => page.getByText('Receitas do mês', { exact: true }).locator('..').locator('..').textContent()
   const familia = await receitas()
-  await page.getByRole('radio', { name: 'Minha' }).click()
+  await page.getByRole('radiogroup', { name: 'Visão' }).getByRole('radio', { name: 'Alex (demo)' }).click()
   await expect.poll(receitas).not.toBe(familia)
 })
