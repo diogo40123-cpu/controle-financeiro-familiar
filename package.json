@@ -13,9 +13,10 @@
     "links:senha": "node scripts/gerar-links-senha.mjs",
     "testar:seguranca": "node scripts/testar-seguranca.mjs",
     "test:e2e": "playwright test",
-    "test:tudo": "vitest run && node scripts/testar-seguranca.mjs && playwright test",
+    "test:tudo": "vitest run && bash scripts/testar-banco-local.sh && node scripts/testar-seguranca.mjs && playwright test",
     "backup:baixar": "node scripts/baixar-backup.mjs",
-    "db:push": "bash scripts/db-push.sh"
+    "db:push": "bash scripts/db-push.sh",
+    "testar:banco": "bash scripts/testar-banco-local.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

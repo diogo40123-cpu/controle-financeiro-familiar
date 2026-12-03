@@ -3,10 +3,11 @@
  * rentabilidade x CDI/IPCA/Ibovespa, vencimentos, aportes por mês e evolução),
  * movimentos, proventos e IR, índices e taxas.
  */
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { EyeOff, Pencil, Plus, RefreshCw, ShieldCheck } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/auth/AuthProvider'
 import { useView } from '@/auth/ViewContext'
 import {
@@ -26,9 +27,15 @@ import { formatBRL } from '@/lib/money'
 import { formatDate, formatDateTime } from '@/lib/dates'
 import { classLabel, type Asset, type HouseholdSettings, type InvTx, type MarketRate } from '@/lib/types'
 import { cn } from '@/lib/cn'
+import { useAutoCotacoes, useCotacoesAoVivo, type CotacoesAoVivo } from '@/hooks/useCotacoesAoVivo'
+import { PainelAoVivo, PrecoAoVivo } from '@/components/invest/AoVivo'
 
-interface Ctx { assets: Asset[]; movs: InvTx[]; rates: MarketRate[]; settings: HouseholdSettings | null; usd: number | null; pos: Posicao[] }
-const InvCtx = createContext<Ctx>({ assets: [], movs: [], rates: [], settings: null, usd: null, pos: [] })
+interface Ctx {
+  assets: Asset[]; movs: InvTx[]; rates: MarketRate[]; settings: HouseholdSettings | null; usd: number | null; pos: Posicao[]
+  vivo: CotacoesAoVivo; auto: boolean; setAuto: (v: boolean) => void
+}
+const semVivo: CotacoesAoVivo = { porAtivo: new Map(), b3: 'desligado', cripto: 'desligado', ultimaEm: null }
+const InvCtx = createContext<Ctx>({ assets: [], movs: [], rates: [], settings: null, usd: null, pos: [], vivo: semVivo, auto: false, setAuto: () => {} })
 export const useInv = () => useContext(InvCtx)
 
 type Aba = 'carteira' | 'movimentos' | 'ir' | 'indices'
@@ -46,10 +53,17 @@ export default function Investimentos() {
   const assets = filterByView(assetsAll)
   const movs = movsAll.filter((m) => assets.some((a) => a.id === m.asset_id))
   const usd = settings?.usd_brl ? Number(settings.usd_brl) : null
-  const pos = useMemo(() => assets.filter((a) => !a.archived).map((a) => posicao(a, movs, usd)), [assets, movs, usd])
+  const [auto, setAuto] = useAutoCotacoes()
+  const vivo = useCotacoesAoVivo(assets, settings, auto)
+  // com cotação ao vivo, o valor atual = quantidade x preço de agora
+  const pos = useMemo(() => assets.filter((a) => !a.archived).map((a) => {
+    const p = posicao(a, movs, usd)
+    const c = vivo.porAtivo.get(a.id)
+    return c && p.quantidade != null ? posicao({ ...a, current_price: c.preco, current_value_cents: null }, movs, usd) : p
+  }), [assets, movs, usd, vivo.porAtivo])
 
   return (
-    <InvCtx.Provider value={{ assets, movs, rates, settings, usd, pos }}>
+    <InvCtx.Provider value={{ assets, movs, rates, settings, usd, pos, vivo, auto, setAuto }}>
       <PageHeader title="Investimentos" actions={<>
         <Button variant="secondary" onClick={() => setAtivo({})}><Plus className="size-4" /> Ativo</Button>
         <Button onClick={() => setMov({})} disabled={!assets.length}><Plus className="size-4" /> Aporte / resgate</Button>
@@ -77,7 +91,8 @@ export default function Investimentos() {
 
 // ---------------------------------------------------------------------
 function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: () => void }) {
-  const { assets, movs, rates, settings, pos } = useInv()
+  const { assets, movs, rates, settings, pos, vivo } = useInv()
+  const qc = useQueryClient()
   const { members, memberName } = useAuth()
   const { view } = useView()
   const t = useChartTheme()
@@ -98,10 +113,17 @@ function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: 
   const despMedia = despesas6m.filter((d) => d.kind === 'despesa').reduce((s, d) => s + d.amount_cents, 0) / 6
   const mesesReserva = despMedia > 0 ? reserva / despMedia : null
 
-  // grava o patrimônio do mês (com os ocultos somados no banco) para o gráfico de evolução
+  // grava o patrimônio do mês (com os ocultos somados no banco) para o gráfico de evolução.
+  // Com preços ao vivo o valor muda toda hora: grava no máx. a cada 5 min (ou se o custo mudou).
+  const ultimoSnap = useRef<{ em: number; custo: number } | null>(null)
   useEffect(() => {
     if (!pos.length || view !== 'familia') return
-    supabase.rpc('save_patrimony_snapshot', { p_invested: custo, p_value: valor }).then(({ error }) => { if (!error) refresh() })
+    const agora = Date.now(), u = ultimoSnap.current
+    if (u && u.custo === custo && agora - u.em < 5 * 60_000) return
+    ultimoSnap.current = { em: agora, custo }
+    supabase.rpc('save_patrimony_snapshot', { p_invested: custo, p_value: valor }).then(({ error }) => {
+      if (!error) { qc.invalidateQueries({ queryKey: ['snapshots'] }); qc.invalidateQueries({ queryKey: ['hidden-patrimony'] }) }
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valor, custo, view])
 
@@ -148,8 +170,8 @@ function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: 
         <Stat label="Resultado" value={formatBRL(resultado)} tone={resultado < 0 ? 'neg' : 'pos'} sub={rentCarteira != null ? `${rentCarteira.toFixed(2).replace('.', ',')}% sobre o aportado · proventos ${formatBRL(proventos)}` : undefined} />
         <Stat label="Reserva de emergência" value={formatBRL(reserva)} sub={mesesReserva != null ? `cobre ${mesesReserva.toFixed(1).replace('.', ',')} meses de despesas` : 'marque os ativos da reserva'} />
         <div className="flex flex-col justify-center gap-2 rounded-2xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-          <Button variant="secondary" onClick={cotacoes} loading={atualizando}><RefreshCw className="size-4" /> Atualizar cotações</Button>
-          <p className="text-xs text-slate-500">Ações, FIIs, ETFs, BDRs e cripto. Renda fixa: informe o valor do extrato.</p>
+          <PainelAoVivo />
+          <Button variant="secondary" onClick={cotacoes} loading={atualizando}><RefreshCw className="size-4" /> Atualizar agora</Button>
         </div>
       </div>
 
@@ -196,8 +218,12 @@ function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: 
                           p.quantidade != null ? `${p.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 8 })} un. · PM ${p.asset.currency === 'USD' ? 'US$' : 'R$'} ${p.precoMedio?.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}` : null,
                           p.asset.maturity_on ? `vence ${formatDate(p.asset.maturity_on)}` : null].filter(Boolean).join(' · ')}
                       </p>
-                      {p.valorEstimado && <Badge tone="amber">valor atual não informado</Badge>}
-                      {p.asset.value_updated_at && <span className="text-[11px] text-slate-400"> atualizado {formatDateTime(p.asset.value_updated_at)}</span>}
+                      {vivo.porAtivo.get(p.asset.id) && p.quantidade != null
+                        ? <PrecoAoVivo cotacao={vivo.porAtivo.get(p.asset.id)!} moeda={p.asset.currency} />
+                        : <>
+                          {p.valorEstimado && <Badge tone="amber">valor atual não informado</Badge>}
+                          {p.asset.value_updated_at && <span className="text-[11px] text-slate-400"> atualizado {formatDateTime(p.asset.value_updated_at)}</span>}
+                        </>}
                     </td>
                     <td className="text-xs">{classLabel(p.asset.asset_class)}</td>
                     <td className="text-right tabular-nums">{formatBRL(p.custoCents)}</td>

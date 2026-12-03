@@ -132,7 +132,10 @@ Os testes usam **só** as contas de teste (`titular.demo@example.com` e `conjuge
 
 - **Notificações** aparecem com o app aberto ou instalado. Avisar com o app totalmente fechado exigiria um servidor de push.
 - **Cotações:**
-  - ações, FIIs, ETFs e BDRs da B3, e cripto, são automáticas;
+  - ações, FIIs, ETFs e BDRs da B3, e cripto, são automáticas:
+    - com a tela de Investimentos aberta, cripto atualiza em tempo real (Binance) e a B3 a cada 1 min no pregão (brapi; dados grátis com atraso de até ~15 min);
+    - com o app fechado, o servidor atualiza tudo a cada 15 min (pg_cron + pg_net);
+    - mudanças só de preço não entram no Histórico;
   - Ibovespa precisa do token grátis da brapi;
   - ativos do exterior, renda fixa, fundos e previdência são atualizados à mão, pelo extrato.
 - **Evolução do patrimônio:** é registrada mês a mês a partir do primeiro uso (não há histórico anterior).

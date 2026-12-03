@@ -100,7 +100,7 @@ export function AtivoModal({ inicial, onClose }: { inicial: Partial<Asset>; onCl
 
         {porQtd ? (
           <Input label={`Preço atual por unidade (${classe === 'exterior' || a.currency === 'USD' ? 'US$' : 'R$'})`} type="number" step="0.00000001" inputMode="decimal"
-            hint={['acao', 'fii', 'etf', 'bdr', 'cripto'].includes(classe) ? 'Pode deixar em branco e usar "Atualizar cotações".' : 'Atualize pelo extrato da corretora.'}
+            hint={['acao', 'fii', 'etf', 'bdr', 'cripto'].includes(classe) ? 'Pode deixar em branco: o app busca a cotação sozinho.' : 'Atualize pelo extrato da corretora.'}
             value={a.current_price ?? ''} onChange={(e) => set({ current_price: e.target.value === '' ? null : Number(e.target.value) })} />
         ) : (
           <MoneyInput label="Valor atual (pelo extrato)" hint="Opcional. Sem ele, o app usa o valor aplicado." value={a.current_value_cents ?? null} onChange={(v) => set({ current_value_cents: v })} />
