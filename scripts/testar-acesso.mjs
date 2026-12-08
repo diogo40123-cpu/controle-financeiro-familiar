@@ -3,6 +3,7 @@
  * Testa a função /api/acesso (e-mail de acesso) no Supabase real,
  * com uma família TEMPORÁRIA de teste, apagada no final. Nunca toca na família real.
  * Uso: node scripts/testar-acesso.mjs
+ *      ACESSO_URL=https://financas-ornelas.vercel.app/api/acesso node scripts/testar-acesso.mjs
  */
 import { createClient } from '@supabase/supabase-js'
 import { config } from 'dotenv'
@@ -23,8 +24,12 @@ async function token(email) {
   if (error) throw error
   return data.session.access_token
 }
+// ACESSO_URL=https://.../api/acesso testa o servidor publicado em vez da função local
+const remoto = process.env.ACESSO_URL
 async function chamar(tk, memberId, email, origem) {
-  const r = await definirAcesso({ admin, token: tk, memberId, email, origem })
+  const r = remoto
+    ? await fetch(remoto, { method: 'POST', headers: { 'content-type': 'application/json', ...(tk ? { authorization: `Bearer ${tk}` } : {}) }, body: JSON.stringify({ member_id: memberId, email }) })
+    : await definirAcesso({ admin, token: tk, memberId, email, origem })
   return { status: r.status, corpo: await r.json() }
 }
 
