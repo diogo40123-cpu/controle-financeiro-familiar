@@ -25,3 +25,17 @@ test('no celular: divisão da renda em cartões, sem rolar para o lado', async (
   const larguraExtra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(larguraExtra).toBeLessThanOrEqual(1)
 })
+
+test('no celular: tocar no cartão da divisão mostra o que entra nela', async ({ page }) => {
+  await entrar(page)
+  await page.goto('/divisao-renda')
+  const cf = page.getByRole('button', { name: 'Custos Fixos (CF): ver o que entra' })
+  await cf.tap()
+  await expect(page.getByRole('button', { name: 'Custos Fixos (CF): esconder o que entra' })).toBeVisible()
+  await expect(page.getByTestId('cartoes-divisao').getByTestId('itens-divisao').first()).toContainText('R$')
+  const lf = page.getByTestId('cartoes-divisao').locator('div', { has: page.getByRole('button', { name: /Liberdade Financeira \(LF\)/ }) }).last()
+  await page.getByRole('button', { name: 'Liberdade Financeira (LF): ver o que entra' }).tap()
+  await expect(lf.getByText(/aporte|Nada lançado neste mês\./).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Custos Fixos (CF): esconder o que entra' }).tap()
+  await expect(page.getByRole('button', { name: 'Custos Fixos (CF): ver o que entra' })).toBeVisible()
+})

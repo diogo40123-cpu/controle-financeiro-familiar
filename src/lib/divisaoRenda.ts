@@ -5,8 +5,8 @@
  * Liberdade Financeira / Metas vêm dos aportes em investimentos do mês.
  */
 export interface Divisao { id: string; name: string; color: string; source: 'categorias' | 'aportes' | 'aportes_metas'; sort_order: number }
-export interface TxD { kind: 'receita' | 'despesa'; amount_cents: number; category_id: string; owner_member_id: string | null }
-export interface AporteD { kind: 'aporte' | 'resgate' | 'provento'; amount_cents: number; fees_cents: number; asset_id: string; owner_member_id: string | null }
+export interface TxD { id?: string; kind: 'receita' | 'despesa'; amount_cents: number; category_id: string; owner_member_id: string | null }
+export interface AporteD { id?: string; kind: 'aporte' | 'resgate' | 'provento'; amount_cents: number; fees_cents: number; asset_id: string; owner_member_id: string | null }
 
 export interface EntradaDivisao {
   escopo: string | 'familia'            // id do membro ou 'familia'
@@ -29,9 +29,15 @@ export interface LinhaDivisao {
   situacao: 'dentro' | 'atencao' | 'acima' | 'sem-meta'
 }
 
+/** O que compõe o valor de uma divisão (para mostrar ao passar o mouse / tocar). */
+export interface ItemDivisao { id: string; tipo: 'lancamento' | 'aporte'; cents: number; inteiro: boolean }
+export const SEM_DIVISAO = '__sem'
+
 export interface ResultadoDivisao {
   rendaCents: number; rendaLancadaCents: number; fatorFamilia: number
   linhas: LinhaDivisao[]; semDivisaoCents: number; ocultoCents: number
+  /** itens por divisão (e SEM_DIVISAO), do maior para o menor */
+  itens: Map<string, ItemDivisao[]>
   totalPercentual: number; totalGastoCents: number; sobraCents: number
 }
 
@@ -60,6 +66,13 @@ export function calcularDivisao(e: EntradaDivisao): ResultadoDivisao {
 
   const gasto = new Map<string, number>()
   let semDivisao = 0
+  const itens = new Map<string, ItemDivisao[]>()
+  const anotar = (div: string, id: string | undefined, tipo: ItemDivisao['tipo'], cents: number, p: number) => {
+    if (!id) return
+    const l = itens.get(div) ?? []
+    l.push({ id, tipo, cents: Math.round(cents), inteiro: p === 1 })
+    itens.set(div, l)
+  }
   const porFonte = (f: Divisao['source']) => e.divisoes.find((d) => d.source === f)?.id
   const idAportes = porFonte('aportes'), idMetas = porFonte('aportes_metas')
 
@@ -71,12 +84,14 @@ export function calcularDivisao(e: EntradaDivisao): ResultadoDivisao {
     const div = d ? e.divisoes.find((x) => x.id === d && x.source === 'categorias') : undefined
     if (div) gasto.set(div.id, (gasto.get(div.id) ?? 0) + v)
     else semDivisao += v
+    anotar(div?.id ?? SEM_DIVISAO, t.id, 'lancamento', v, peso(t.owner_member_id))
   }
   for (const a of e.aportes) {
     if (a.kind !== 'aporte') continue
     const v = (a.amount_cents + a.fees_cents) * peso(a.owner_member_id)
     const alvo = e.ativosDeMetas.has(a.asset_id) && idMetas ? idMetas : idAportes ?? idMetas
-    if (alvo) gasto.set(alvo, (gasto.get(alvo) ?? 0) + v)
+    if (!v) continue
+    if (alvo) { gasto.set(alvo, (gasto.get(alvo) ?? 0) + v); anotar(alvo, a.id, 'aporte', v, peso(a.owner_member_id)) }
   }
 
   const linhas: LinhaDivisao[] = [...e.divisoes].sort((a, b) => a.sort_order - b.sort_order).map((d) => {
@@ -96,6 +111,7 @@ export function calcularDivisao(e: EntradaDivisao): ResultadoDivisao {
   return {
     rendaCents: renda, rendaLancadaCents: rendaLancada, fatorFamilia: fator, linhas,
     semDivisaoCents: Math.round(semDivisao), ocultoCents: oculto,
+    itens: new Map([...itens].map(([k, l]) => [k, l.sort((x, y) => y.cents - x.cents)])),
     totalPercentual: Math.round(linhas.reduce((s, l) => s + l.percentual, 0) * 100) / 100,
     totalGastoCents: totalGasto, sobraCents: renda - totalGasto,
   }

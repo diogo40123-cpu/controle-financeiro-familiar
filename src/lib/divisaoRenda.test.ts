@@ -75,3 +75,43 @@ describe('divisão da renda — individual (dele + parte da família)', () => {
     expect(r.linhas.find((l) => l.id === 'm')!.situacao).toBe('atencao')
   })
 })
+
+describe('itens de cada divisão', () => {
+  it('guarda os lançamentos e aportes que formam cada valor, do maior para o menor', async () => {
+    const { calcularDivisao, SEM_DIVISAO } = await import('./divisaoRenda')
+    const r = calcularDivisao({
+      escopo: 'familia', adultos: ['a', 'b'],
+      txs: [
+        { id: 't1', kind: 'despesa', amount_cents: 1000, category_id: 'casa', owner_member_id: null },
+        { id: 't2', kind: 'despesa', amount_cents: 5000, category_id: 'casa', owner_member_id: 'a' },
+        { id: 't3', kind: 'despesa', amount_cents: 700, category_id: 'nada', owner_member_id: 'b' },
+        { id: 't4', kind: 'receita', amount_cents: 9000, category_id: 'sal', owner_member_id: 'a' },
+      ],
+      aportes: [{ id: 'm1', kind: 'aporte', amount_cents: 3000, fees_cents: 10, asset_id: 'cdb', owner_member_id: null }],
+      ativosDeMetas: new Set(),
+      divisoes: [{ id: 'lf', name: 'LF', color: '#000000', source: 'aportes', sort_order: 1 }, { id: 'cf', name: 'CF', color: '#000000', source: 'categorias', sort_order: 2 }],
+      percentuais: new Map([['lf', 50], ['cf', 50]]),
+      divisaoDaCategoria: (id) => (id === 'casa' ? 'cf' : null),
+    })
+    expect(r.itens.get('cf')!.map((i) => i.id)).toEqual(['t2', 't1'])
+    expect(r.itens.get('lf')).toEqual([{ id: 'm1', tipo: 'aporte', cents: 3010, inteiro: true }])
+    expect(r.itens.get(SEM_DIVISAO)!.map((i) => i.id)).toEqual(['t3'])
+    expect(r.itens.get('cf')!.reduce((s, i) => s + i.cents, 0)).toBe(r.linhas.find((l) => l.id === 'cf')!.gastoCents)
+  })
+  it('na visão de uma pessoa, itens da família entram pela parte dela', async () => {
+    const { calcularDivisao } = await import('./divisaoRenda')
+    const r = calcularDivisao({
+      escopo: 'a', adultos: ['a', 'b'],
+      txs: [
+        { id: 'f', kind: 'despesa', amount_cents: 1000, category_id: 'casa', owner_member_id: null },
+        { id: 'outro', kind: 'despesa', amount_cents: 1000, category_id: 'casa', owner_member_id: 'b' },
+        { kind: 'receita', amount_cents: 6000, category_id: 'sal', owner_member_id: 'a' },
+        { kind: 'receita', amount_cents: 4000, category_id: 'sal', owner_member_id: 'b' },
+      ],
+      aportes: [], ativosDeMetas: new Set(),
+      divisoes: [{ id: 'cf', name: 'CF', color: '#000000', source: 'categorias', sort_order: 1 }],
+      percentuais: new Map([['cf', 100]]), divisaoDaCategoria: () => 'cf',
+    })
+    expect(r.itens.get('cf')).toEqual([{ id: 'f', tipo: 'lancamento', cents: 600, inteiro: false }])
+  })
+})

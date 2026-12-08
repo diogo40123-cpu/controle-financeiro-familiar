@@ -3,7 +3,7 @@
  * Custos Fixos…), calculados sobre a renda da Família ou de cada pessoa.
  * Mostra quanto "devo gastar", quanto foi gasto, % da renda e uso do objetivo.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { endOfMonth, format, startOfMonth } from 'date-fns'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -20,13 +20,38 @@ import { Alert, Button, Card, Input, Modal, PageHeader, Select, Spinner } from '
 import { MonthNav, MoneyInput } from '@/components/finance'
 import { ChartCard, DicaGrafico, Legenda, brlCurto, useChartTheme } from '@/components/charts'
 import { CategoryIcon } from '@/components/CategoryBadge'
-import { calcularDivisao, type Divisao, type LinhaDivisao } from '@/lib/divisaoRenda'
+import { SEM_DIVISAO, calcularDivisao, type Divisao, type ItemDivisao, type LinhaDivisao } from '@/lib/divisaoRenda'
 import { paiDe } from '@/lib/relatorios'
 import { supabase, mensagemErro } from '@/lib/supabase'
 import { formatBRL } from '@/lib/money'
 import { CATEGORY_COLORS } from '@/lib/icons'
 import { MODULES } from '@/lib/types'
 import { cn } from '@/lib/cn'
+
+/** Como mostrar cada item que compõe uma divisão (nome, detalhe). */
+interface Detalhe { nome: string; sub: string }
+interface Composicao { itens: Map<string, ItemDivisao[]>; detalhe: (i: ItemDivisao) => Detalhe; mostrar: (id: string, el: HTMLElement) => void; esconder: () => void }
+const ComposicaoCtx = createContext<Composicao | null>(null)
+
+function ListaItens({ itens, vazio }: { itens: ItemDivisao[]; vazio: string }) {
+  const c = useContext(ComposicaoCtx)!
+  if (!itens.length) return <p className="text-sm text-slate-500">{vazio}</p>
+  const max = 12, resto = itens.slice(max)
+  return (
+    <ul className="space-y-1.5 text-sm" data-testid="itens-divisao">
+      {itens.slice(0, max).map((i) => {
+        const d = c.detalhe(i)
+        return (
+          <li key={i.tipo + i.id} className="flex items-start justify-between gap-3">
+            <span className="min-w-0"><span className="block truncate font-medium">{d.nome}</span><span className="block truncate text-xs text-slate-500">{d.sub}{!i.inteiro && ' · parte proporcional'}</span></span>
+            <span className="shrink-0 font-semibold tabular-nums">{formatBRL(i.cents)}</span>
+          </li>
+        )
+      })}
+      {resto.length > 0 && <li className="text-xs text-slate-500">e mais {resto.length} {resto.length === 1 ? 'item' : 'itens'}: {formatBRL(resto.reduce((s, i) => s + i.cents, 0))}</li>}
+    </ul>
+  )
+}
 
 interface Alvo { id: string; division_id: string; scope_member_id: string | null; percent: number }
 interface Escopo { id: string; scope_member_id: string | null; base: 'lancada' | 'fixa'; fixed_cents: number | null }
@@ -61,6 +86,7 @@ export default function DivisaoRenda() {
   const [escopo, setEscopo] = useState<string>(() => (view === 'minha' && me ? me.id : view === 'conjuge' && partner ? partner.id : 'familia'))
   const [mes, setMes] = useState(() => new Date())
   const [mov, setMov] = useState<Partial<InvTx> | null>(null)
+  const [aberto, setAberto] = useState<{ id: string; top: number; left: number; acima: boolean } | null>(null)
   const { data: hs } = useHouseholdSettings()
   const [editar, setEditar] = useState(false)
   const [criando, setCriando] = useState(false)
@@ -102,6 +128,42 @@ export default function DivisaoRenda() {
     })
   }, [divisoes.data, alvos.data, txsAll, movs, assets, goals, cats, ocultos, escopo, scopeId, adultos, configEscopo, mes])
 
+  const { memberName } = useAuth()
+  const composicao = useMemo<Composicao | null>(() => {
+    if (!resultado) return null
+    const txById = new Map(txsAll.map((t) => [t.id, t]))
+    const movById = new Map(movs.map((m) => [m.id, m]))
+    const catById = new Map(cats.map((c) => [c.id, c]))
+    const ativoById = new Map(assets.map((a) => [a.id, a]))
+    const dono = (id: string | null) => (id ? memberName(id) : 'Família')
+    return {
+      itens: resultado.itens,
+      detalhe: (i) => {
+        if (i.tipo === 'aporte') {
+          const m = movById.get(i.id)
+          const a = m ? ativoById.get(m.asset_id) : undefined
+          return { nome: a?.name ?? 'Aporte', sub: [m ? formatDate(m.occurred_on) : null, 'aporte', dono(a?.owner_member_id ?? null)].filter(Boolean).join(' · ') }
+        }
+        const t = txById.get(i.id)
+        const c = t ? catById.get(t.category_id) : undefined
+        return { nome: t?.description || c?.name || 'Lançamento', sub: [t ? formatDate(t.occurred_on) : null, c?.name, t ? dono(t.owner_member_id) : null].filter(Boolean).join(' · ') }
+      },
+      mostrar: (id, el) => {
+        const r = el.getBoundingClientRect()
+        const acima = r.bottom + 320 > window.innerHeight && r.top > 320
+        setAberto({ id, top: acima ? r.top : r.bottom, left: Math.min(r.left + 16, window.innerWidth - 400), acima })
+      },
+      esconder: () => setAberto(null),
+    }
+  }, [resultado, txsAll, movs, cats, assets, memberName])
+  // fecha o quadro ao rolar a página
+  useEffect(() => {
+    if (!aberto) return
+    const f = () => setAberto(null)
+    window.addEventListener('scroll', f, { passive: true })
+    return () => window.removeEventListener('scroll', f)
+  }, [aberto])
+
   const nomeEscopo = escopo === 'familia' ? 'Família' : members.find((m) => m.id === escopo)?.display_name ?? ''
 
   return (
@@ -128,6 +190,7 @@ export default function DivisaoRenda() {
             <div className="mb-4"><Alert tone="warning">Os objetivos de {nomeEscopo} somam <strong>{resultado.totalPercentual.toLocaleString('pt-BR')}%</strong>: {resultado.totalPercentual < 100 ? `faltam ${(100 - resultado.totalPercentual).toLocaleString('pt-BR')}%` : `passou ${(resultado.totalPercentual - 100).toLocaleString('pt-BR')}%`} para fechar 100%. <button className="font-semibold underline" onClick={() => setEditar(true)}>Ajustar</button></Alert></div>
           )}
 
+          <ComposicaoCtx.Provider value={composicao}>
           <CartoesDivisao r={resultado} onEditar={() => setEditar(true)} />
           <Card className="mb-5 hidden overflow-x-auto p-0 sm:p-0 md:block">
             <table className="w-full min-w-[44rem] text-sm [&_td]:whitespace-nowrap [&_th]:px-2 [&_td]:px-2" data-testid="tabela-divisao">
@@ -140,7 +203,8 @@ export default function DivisaoRenda() {
               <tbody>
                 {resultado.linhas.map((l) => <LinhaTabela key={l.id} l={l} />)}
                 {(resultado.semDivisaoCents > 0 || resultado.ocultoCents > 0) && (
-                  <tr className="border-t border-slate-100 text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                  <tr className="cursor-help border-t border-slate-100 text-slate-600 dark:border-slate-800 dark:text-slate-400" data-testid="linha-sem-divisao"
+                    onMouseEnter={(e) => composicao?.mostrar(SEM_DIVISAO, e.currentTarget)} onMouseLeave={(e) => { if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('[role=tooltip]'))) setAberto(null) }}>
                     <td className="px-4 py-2.5" colSpan={3}>
                       {resultado.semDivisaoCents > 0 && <span>Gastos em categorias sem divisão · <button className="font-medium text-brand-700 underline dark:text-brand-500" onClick={() => setEditar(true)}>encaixar categorias</button></span>}
                       {resultado.ocultoCents > 0 && <span className="block text-xs">inclui {formatBRL(resultado.ocultoCents)} de gastos pessoais não detalhados do cônjuge</span>}
@@ -163,6 +227,17 @@ export default function DivisaoRenda() {
               </tfoot>
             </table>
           </Card>
+          {aberto && composicao && (
+            <div role="tooltip" data-testid="quadro-composicao" onMouseLeave={() => setAberto(null)}
+              className="fixed z-40 w-96 max-w-[calc(100vw-2rem)] rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
+              style={{ left: aberto.left, ...(aberto.acima ? { bottom: window.innerHeight - aberto.top + 4 } : { top: aberto.top + 4 }) }}>
+              <p className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                {aberto.id === SEM_DIVISAO ? 'Gastos sem divisão' : `O que entra em ${resultado.linhas.find((l) => l.id === aberto.id)?.nome ?? ''}`}
+              </p>
+              <ListaItens itens={composicao.itens.get(aberto.id) ?? []} vazio="Nada lançado neste mês." />
+            </div>
+          )}
+          </ComposicaoCtx.Provider>
 
           <InvestimentosDoMes mes={mes} escopo={escopo} movs={movs} assets={assets} goals={goals} onNovo={(m) => setMov(m)} />
           <Grafico linhas={resultado.linhas} />
@@ -222,6 +297,21 @@ function InvestimentosDoMes({ mes, escopo, movs, assets, goals, onNovo }: {
   )
 }
 
+/** Cartão do celular: tocar mostra/esconde o que entra na divisão. */
+function CartaoComItens({ id, nome, children }: { id: string; nome: string; children: React.ReactNode }) {
+  const c = useContext(ComposicaoCtx)
+  const [aberto, setAberto] = useState(false)
+  return (
+    <Card className="p-4">
+      <button type="button" className="block w-full text-left" aria-expanded={aberto} aria-label={`${nome}: ${aberto ? 'esconder' : 'ver'} o que entra`} onClick={() => setAberto(!aberto)}>
+        {children}
+        <span className="mt-2 block text-xs font-medium text-brand-700 dark:text-brand-500">{aberto ? 'Esconder itens ▲' : 'Ver o que entra ▼'}</span>
+      </button>
+      {aberto && c && <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800"><ListaItens itens={c.itens.get(id) ?? []} vazio="Nada lançado neste mês." /></div>}
+    </Card>
+  )
+}
+
 /** No celular: um cartão por divisão (a tabela aparece a partir do tablet). */
 function CartoesDivisao({ r, onEditar }: { r: NonNullable<ReturnType<typeof calcularDivisao>>; onEditar: () => void }) {
   return (
@@ -229,7 +319,7 @@ function CartoesDivisao({ r, onEditar }: { r: NonNullable<ReturnType<typeof calc
       {r.linhas.map((l) => {
         const S = SITUACAO[l.situacao]
         return (
-          <Card key={l.id} className="p-4">
+          <CartaoComItens key={l.id} id={l.id} nome={l.nome}>
             <div className="flex items-start justify-between gap-2">
               <p className="font-semibold"><span className="mr-2 inline-block size-3 rounded-sm" style={{ backgroundColor: l.cor }} aria-hidden />{l.nome}</p>
               <span className="shrink-0 text-lg font-bold tabular-nums">{l.percentual.toLocaleString('pt-BR')}%</span>
@@ -244,7 +334,7 @@ function CartoesDivisao({ r, onEditar }: { r: NonNullable<ReturnType<typeof calc
               <span className="text-xs tabular-nums">{l.usoDoObjetivo == null ? '—' : `${Math.round(l.usoDoObjetivo * 100)}%`}</span>
               <span className={cn('flex items-center gap-1 text-xs', S.cls)}><S.icon className="size-3.5" aria-hidden />{S.label}</span>
             </div>
-          </Card>
+          </CartaoComItens>
         )
       })}
       {r.semDivisaoCents + r.ocultoCents > 0 && <p className="text-sm text-slate-600 dark:text-slate-400">Sem divisão: <strong>{formatBRL(r.semDivisaoCents + r.ocultoCents)}</strong> · <button className="font-medium text-brand-700 underline" onClick={onEditar}>encaixar categorias</button></p>}
@@ -258,10 +348,15 @@ function CartoesDivisao({ r, onEditar }: { r: NonNullable<ReturnType<typeof calc
 }
 
 function LinhaTabela({ l }: { l: LinhaDivisao }) {
+  const c = useContext(ComposicaoCtx)
   const S = SITUACAO[l.situacao]
   const largura = Math.min((l.usoDoObjetivo ?? 0) * 100, 100)
   return (
-    <tr className="border-t border-slate-100 dark:border-slate-800" data-testid="linha-divisao">
+    <tr className="cursor-help border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40" data-testid="linha-divisao"
+      tabIndex={0} aria-label={`${l.nome}: ver o que entra`}
+      onMouseEnter={(e) => c?.mostrar(l.id, e.currentTarget)} onMouseLeave={(e) => { if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('[role=tooltip]'))) c?.esconder() }}
+      onFocus={(e) => c?.mostrar(l.id, e.currentTarget)} onBlur={() => c?.esconder()}
+      onClick={(e) => c?.mostrar(l.id, e.currentTarget)}>
       <td className="py-2.5 pl-4"><span className="mr-2 inline-block size-3 rounded-sm align-middle" style={{ backgroundColor: l.cor }} aria-hidden />{l.nome}
         {l.fonte !== 'categorias' && <span className="ml-1 text-xs text-slate-500">({l.fonte === 'aportes' ? 'aportes' : 'aportes em metas'})</span>}</td>
       <td className="text-right font-semibold tabular-nums">{l.percentual.toLocaleString('pt-BR')}%</td>
@@ -309,6 +404,7 @@ function RendaReferencia({ escopoId, config, rendaLancada, renda, fator, nome, h
   const [fixa, setFixa] = useState<number | null>(config?.fixed_cents ?? null)
   const [base, setBase] = useState<'lancada' | 'fixa'>(config?.base ?? 'lancada')
   const [erro, setErro] = useState<string | null>(null)
+  const fila = useRef<Promise<void>>(Promise.resolve())
   // Sincroniza com o servidor só ao trocar de pessoa ou na primeira carga (nunca no meio da digitação)
   const carregado = !!config
   useEffect(() => { setFixa(config?.fixed_cents ?? null); setBase(config?.base ?? 'lancada') }, [escopoId, carregado]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -317,8 +413,14 @@ function RendaReferencia({ escopoId, config, rendaLancada, renda, fator, nome, h
     if (novaBase === 'fixa') setFixa(valor)
     setErro(null)
     const base = novaBase
-    const { error } = await supabase.from('income_division_scopes').upsert({ household_id: householdId, scope_member_id: escopoId, base, fixed_cents: valor }, { onConflict: 'household_id,scope_member_id' })
-    if (error) setErro(mensagemErro(error)); else qc.invalidateQueries({ queryKey: ['divisoes-escopos'] })
+    // salva em fila: o último valor digitado é sempre o que fica (sem corrida entre gravações)
+    const vez = fila.current.then(async () => {
+      const { error } = await supabase.from('income_division_scopes').upsert({ household_id: householdId, scope_member_id: escopoId, base, fixed_cents: valor }, { onConflict: 'household_id,scope_member_id' })
+      if (error) setErro(mensagemErro(error))
+    })
+    fila.current = vez
+    await vez
+    if (fila.current === vez) qc.invalidateQueries({ queryKey: ['divisoes-escopos'] })
   }
   const usaFixa = base === 'fixa'
   return (
