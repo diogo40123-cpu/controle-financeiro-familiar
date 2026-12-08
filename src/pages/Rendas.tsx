@@ -48,10 +48,9 @@ export default function Rendas() {
       } />
       <div className="mb-4"><MonthNav month={mes} onChange={setMes} /></div>
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid gap-3 sm:grid-cols-2">
         <Stat label="Renda do mês" value={formatBRL(total)} tone="pos" />
         <Stat label="Já recebido" value={formatBRL(recebido)} sub={total - recebido > 0 ? `Falta receber ${formatBRL(total - recebido)}` : undefined} />
-        <Stat label="Salário bruto" value={formatBRL(bruto)} sub={bruto ? `Descontos: ${formatBRL(bruto - salarios.reduce((s, t) => s + t.amount_cents, 0))}` : 'Lance o salário com bruto e descontos'} />
       </div>
 
       <div className="mb-5 grid gap-5 lg:grid-cols-2">
