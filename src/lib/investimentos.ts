@@ -144,3 +144,8 @@ export function relatorioIR(assets: Asset[], movs: InvTx[], ano: string, usd: nu
   const posicoesFimAno = assets.map((a) => posicao(a, movs.filter((m) => m.occurred_on <= `${ano}-12-31`), usd)).filter((p) => p.custoCents > 0)
   return { proventos, porTipo, vendas, vendasAcoesMes, posicoesFimAno }
 }
+
+/** Aporte sugerido para um ativo cadastrado sem nenhuma aplicação lançada. */
+export function aplicacaoInicial(a: Asset): Partial<InvTx> {
+  return { kind: 'aporte', asset_id: a.id, amount_cents: a.current_value_cents ?? undefined, occurred_on: a.applied_on ?? a.created_at?.slice(0, 10) }
+}

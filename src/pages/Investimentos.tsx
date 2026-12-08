@@ -20,7 +20,7 @@ import { AtivoModal } from '@/components/invest/AtivoModal'
 import { MovModal } from '@/components/invest/MovModal'
 import { IndicesPanel } from '@/components/invest/Indices'
 import { IRPanel } from '@/components/invest/IR'
-import { agrupar, aportesPorMes, descricaoTaxa, indiceAcumulado, posicao, type Posicao } from '@/lib/investimentos'
+import { agrupar, aplicacaoInicial, aportesPorMes, descricaoTaxa, indiceAcumulado, posicao, type Posicao } from '@/lib/investimentos'
 import { atualizarCotacoes } from '@/lib/indices'
 import { supabase, mensagemErro } from '@/lib/supabase'
 import { formatBRL } from '@/lib/money'
@@ -76,7 +76,7 @@ export default function Investimentos() {
       </div>
       {isLoading ? <Spinner /> : (
         <>
-          {aba === 'carteira' && <Carteira onEditar={(a) => setAtivo(a)} onNovo={() => setAtivo({})} />}
+          {aba === 'carteira' && <Carteira onEditar={(a) => setAtivo(a)} onNovo={() => setAtivo({})} onAplicacao={(a) => setMov(aplicacaoInicial(a))} />}
           {aba === 'movimentos' && <Movimentos onEditar={(m) => setMov(m)} />}
           {aba === 'ir' && <IRPanel />}
           {aba === 'indices' && <IndicesPanel />}
@@ -90,7 +90,7 @@ export default function Investimentos() {
 }
 
 // ---------------------------------------------------------------------
-function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: () => void }) {
+function Carteira({ onEditar, onNovo, onAplicacao }: { onEditar: (a: Asset) => void; onNovo: () => void; onAplicacao: (a: Asset) => void }) {
   const { assets, movs, rates, settings, pos, vivo } = useInv()
   const qc = useQueryClient()
   const { members, memberName } = useAuth()
@@ -159,12 +159,19 @@ function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: 
   const mensal = aportesPorMes(movs, assets).slice(0, 12)
   const evolucao = snaps.map((s) => ({ mes: s.ref_month.slice(0, 7), aplicado: s.invested_cents, valor: s.value_cents }))
   const cor = (i: number) => (i < 7 ? t.series[i] : t.neutral)
+  const semAplicacao = pos.filter((p) => !movs.some((m) => m.asset_id === p.asset.id))
 
   return (
     <div className="space-y-5">
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       {view === 'familia' && oculto && oculto.assets > 0 && <Alert tone="info"><EyeOff className="mr-1 inline size-4" />O cônjuge tem {formatBRL(oculto.current_cents)} em investimentos pessoais não detalhados (entram só no gráfico de evolução).</Alert>}
 
+      {semAplicacao.length > 0 && (
+        <Alert tone="warning">
+          {semAplicacao.length === 1 ? '1 investimento não tem' : `${semAplicacao.length} investimentos não têm`} aplicação lançada, por isso não {semAplicacao.length === 1 ? 'aparece' : 'aparecem'} na Divisão da renda (Liberdade Financeira) e a rentabilidade fica errada.
+          Use <strong>Lançar aplicação</strong> na lista de ativos abaixo.
+        </Alert>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Patrimônio investido (atual)" value={formatBRL(valor)} sub={`custo: ${formatBRL(custo)}`} />
         <Stat label="Resultado" value={formatBRL(resultado)} tone={resultado < 0 ? 'neg' : 'pos'} sub={rentCarteira != null ? `${rentCarteira.toFixed(2).replace('.', ',')}% sobre o aportado · proventos ${formatBRL(proventos)}` : undefined} />
@@ -205,7 +212,7 @@ function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: 
         <h2 className="mb-3 font-semibold">Ativos</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm" data-testid="tabela-ativos">
-            <thead><tr className="text-left text-xs text-slate-500"><th className="py-1 font-medium">Ativo</th><th className="font-medium">Classe</th><th className="text-right font-medium">Aplicado</th><th className="text-right font-medium">Valor atual</th><th className="text-right font-medium">Rent.</th><th className="hidden text-right font-medium md:table-cell">vs CDI</th><th /></tr></thead>
+            <thead><tr className="text-left text-xs text-slate-500"><th className="py-1 font-medium">Ativo</th><th className="font-medium">Classe</th><th className="text-right font-medium">Aplicado</th><th className="text-right font-medium">Valor atual</th><th className="text-right font-medium">Rent.</th><th className="hidden text-right font-medium md:table-cell">vs CDI</th><th /><th /></tr></thead>
             <tbody>
               {[...pos].sort((a, b) => b.valorAtualCents - a.valorAtualCents).map((p) => {
                 const cdiAtivo = p.primeiroAporte ? indiceAcumulado(rates, 'CDI', p.primeiroAporte.slice(0, 7)).pct : null
@@ -230,6 +237,9 @@ function Carteira({ onEditar, onNovo }: { onEditar: (a: Asset) => void; onNovo: 
                     <td className="text-right font-semibold tabular-nums">{formatBRL(p.valorAtualCents)}</td>
                     <td className="text-right"><Variacao v={p.rentabilidadePct} inverter /></td>
                     <td className="hidden text-right text-xs md:table-cell">{cdiAtivo != null ? `${cdiAtivo.toFixed(1).replace('.', ',')}%` : '—'}</td>
+                    <td>
+                      {semAplicacao.includes(p) && <Button variant="secondary" className="mb-1 whitespace-nowrap" onClick={() => onAplicacao(p.asset)} aria-label={`Lançar aplicação de ${p.asset.name}`}><Plus className="size-4" /> Lançar aplicação</Button>}
+                    </td>
                     <td><IconBtn label={`Editar ${p.asset.name}`} onClick={() => onEditar(p.asset)}><Pencil className="size-4" /></IconBtn></td>
                   </tr>
                 )

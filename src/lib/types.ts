@@ -250,6 +250,7 @@ export interface Asset {
   current_price: number | null
   current_value_cents: number | null
   value_updated_at: string | null
+  created_at?: string
   notes: string | null
   archived: boolean
 }

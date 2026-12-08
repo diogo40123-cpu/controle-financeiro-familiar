@@ -11,7 +11,11 @@ import { AlertTriangle, CheckCircle2, CircleAlert, Minus, Pencil, Plus, Trash } 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/auth/AuthProvider'
 import { useView } from '@/auth/ViewContext'
-import { runQuery, useAssets, useCategories, useGoals, useHiddenTotals, useInvTx, useMonthTransactions, ymd } from '@/hooks/data'
+import { runQuery, useAssets, useCategories, useGoals, useHiddenTotals, useHouseholdSettings, useInvTx, useMonthTransactions, ymd } from '@/hooks/data'
+import { MovModal } from '@/components/invest/MovModal'
+import { aplicacaoInicial } from '@/lib/investimentos'
+import { formatDate } from '@/lib/dates'
+import type { InvTx } from '@/lib/types'
 import { Alert, Button, Card, Input, Modal, PageHeader, Select, Spinner } from '@/components/ui'
 import { MonthNav, MoneyInput } from '@/components/finance'
 import { ChartCard, DicaGrafico, Legenda, brlCurto, useChartTheme } from '@/components/charts'
@@ -56,6 +60,8 @@ export default function DivisaoRenda() {
   // começa igual à visão do topo (Minha / Cônjuge / Família)
   const [escopo, setEscopo] = useState<string>(() => (view === 'minha' && me ? me.id : view === 'conjuge' && partner ? partner.id : 'familia'))
   const [mes, setMes] = useState(() => new Date())
+  const [mov, setMov] = useState<Partial<InvTx> | null>(null)
+  const { data: hs } = useHouseholdSettings()
   const [editar, setEditar] = useState(false)
   const [criando, setCriando] = useState(false)
 
@@ -158,6 +164,7 @@ export default function DivisaoRenda() {
             </table>
           </Card>
 
+          <InvestimentosDoMes mes={mes} escopo={escopo} movs={movs} assets={assets} goals={goals} onNovo={(m) => setMov(m)} />
           <Grafico linhas={resultado.linhas} />
           <p className="mt-4 text-xs text-slate-500">
             Como é calculado: <strong>Liberdade Financeira</strong> = aportes do mês em investimentos; <strong>Metas</strong> = aportes nos investimentos ligados a <Link to="/objetivos" className="underline">objetivos</Link>; as demais divisões somam as categorias encaixadas nelas.
@@ -165,8 +172,53 @@ export default function DivisaoRenda() {
           </p>
         </>
       )}
+      {mov && <MovModal assets={assets.filter((a) => !a.archived)} inicial={mov} usd={hs?.usd_brl ? Number(hs.usd_brl) : null} onClose={() => setMov(null)} />}
       {editar && divisoes.data && <EditorDivisoes divisoes={divisoes.data} alvos={alvos.data ?? []} escopoId={scopeId} nomeEscopo={nomeEscopo} onClose={() => setEditar(false)} />}
     </>
+  )
+}
+
+/** Aportes do mês (o que entra em Liberdade Financeira / Metas) e investimentos ainda sem aplicação lançada. */
+function InvestimentosDoMes({ mes, escopo, movs, assets, goals, onNovo }: {
+  mes: Date; escopo: string; movs: InvTx[]; assets: import('@/lib/types').Asset[]; goals: { linked_asset_ids: string[] }[]; onNovo: (m: Partial<InvTx>) => void
+}) {
+  const chave = format(mes, 'yyyy-MM')
+  const ativos = new Map(assets.map((a) => [a.id, a]))
+  const noEscopo = (owner: string | null) => escopo === 'familia' || owner === escopo || owner === null
+  const metas = new Set(goals.flatMap((g) => g.linked_asset_ids))
+  const doMes = movs.filter((m) => m.occurred_on.startsWith(chave) && m.kind === 'aporte' && noEscopo(ativos.get(m.asset_id)?.owner_member_id ?? null))
+    .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on))
+  const semAplicacao = assets.filter((a) => !a.archived && noEscopo(a.owner_member_id) && !movs.some((m) => m.asset_id === a.id))
+  return (
+    <div data-testid="investimentos-do-mes"><Card className="mb-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Investimentos do mês</h2>
+        <Button variant="secondary" onClick={() => onNovo({ kind: 'aporte' })} disabled={!assets.some((a) => !a.archived)}><Plus className="size-4" /> Novo aporte</Button>
+      </div>
+      {semAplicacao.length > 0 && (
+        <div className="mb-3"><Alert tone="warning">
+          <p>{semAplicacao.length === 1 ? 'Este investimento foi cadastrado' : 'Estes investimentos foram cadastrados'} sem a aplicação, por isso não {semAplicacao.length === 1 ? 'entra' : 'entram'} na Liberdade Financeira:</p>
+          <ul className="mt-2 space-y-1">
+            {semAplicacao.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{a.name}{a.current_value_cents != null && ` · ${formatBRL(a.current_value_cents)}`}</span>
+                <Button variant="secondary" onClick={() => onNovo(aplicacaoInicial(a))} aria-label={`Lançar aplicação de ${a.name}`}>Lançar aplicação</Button>
+              </li>
+            ))}
+          </ul>
+        </Alert></div>
+      )}
+      {doMes.length === 0 ? <p className="text-sm text-slate-500">Nenhum aporte neste mês. Aportes lançados em Investimentos aparecem aqui e somam na Liberdade Financeira.</p> : (
+        <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+          {doMes.map((m) => (
+            <li key={m.id} className="flex items-center justify-between gap-2 py-2">
+              <span>{ativos.get(m.asset_id)?.name ?? 'Ativo'}<span className="block text-xs text-slate-500">{formatDate(m.occurred_on)} · {metas.has(m.asset_id) ? 'Metas (objetivo)' : 'Liberdade Financeira'}</span></span>
+              <span className="font-semibold tabular-nums">{formatBRL(m.amount_cents + m.fees_cents)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card></div>
   )
 }
 

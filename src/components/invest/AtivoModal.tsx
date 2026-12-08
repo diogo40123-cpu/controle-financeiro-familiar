@@ -1,5 +1,6 @@
 /** Cadastro/edição de ativo, com campos conforme a classe. */
 import { useState } from 'react'
+import { format } from 'date-fns'
 import { Trash } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { useRefreshInvest } from '@/hooks/data'
@@ -20,10 +21,16 @@ export function AtivoModal({ inicial, onClose }: { inicial: Partial<Asset>; onCl
   const set = (p: Partial<Asset>) => setA((x) => ({ ...x, ...p }))
   const classe = a.asset_class as AssetClass
   const porQtd = ASSET_CLASSES.find((c) => c.id === classe)?.porQuantidade
+  // novo ativo: a aplicação inicial vira um aporte (entra na Divisão da renda / Liberdade Financeira)
+  const novo = !a.id
+  const [aplicado, setAplicado] = useState<number | null>(null)
+  const [qtdInicial, setQtdInicial] = useState<number | null>(null)
+  const dataAplicacao = a.applied_on || format(new Date(), 'yyyy-MM-dd')
 
   async function salvar() {
     if (!a.name?.trim()) return setErro('Dê um nome ao ativo (ex.: CDB Banco X 110% CDI, PETR4, Bitcoin).')
     if (a.ticker && !/^[A-Za-z0-9.^-]{1,15}$/.test(a.ticker)) return setErro('Código (ticker) inválido.')
+    if (novo && aplicado && porQtd && !qtdInicial) return setErro('Informe a quantidade comprada (ou deixe o valor aplicado em branco).')
     setOcupado(true); setErro(null)
     const valorMudou = a.current_price !== inicial.current_price || a.current_value_cents !== inicial.current_value_cents
     const row = {
@@ -31,7 +38,7 @@ export function AtivoModal({ inicial, onClose }: { inicial: Partial<Asset>; onCl
       ticker: a.ticker?.trim().toUpperCase() || null, broker: a.broker?.trim() || null,
       issuer: RF.includes(classe) ? a.issuer?.trim() || null : null,
       index_type: RF.includes(classe) ? a.index_type ?? null : null, rate: RF.includes(classe) ? a.rate ?? null : null,
-      applied_on: a.applied_on || null, maturity_on: RF.includes(classe) ? a.maturity_on || null : null,
+      applied_on: novo && aplicado ? dataAplicacao : a.applied_on || null, maturity_on: RF.includes(classe) ? a.maturity_on || null : null,
       liquidity: a.liquidity ?? null, fgc: RF.includes(classe) ? a.fgc ?? null : null, tax_exempt: a.tax_exempt ?? null,
       pension_type: classe === 'previdencia' ? a.pension_type ?? null : null,
       currency: classe === 'exterior' ? 'USD' : classe === 'cripto' ? (a.currency ?? 'BRL') : 'BRL',
@@ -41,9 +48,24 @@ export function AtivoModal({ inicial, onClose }: { inicial: Partial<Asset>; onCl
       ...(valorMudou ? { value_updated_at: new Date().toISOString() } : {}),
       notes: a.notes?.trim() || null, archived: !!a.archived,
     }
-    const { error } = a.id ? await supabase.from('assets').update(row).eq('id', a.id) : await supabase.from('assets').insert(row)
+    if (a.id) {
+      const { error } = await supabase.from('assets').update(row).eq('id', a.id)
+      setOcupado(false)
+      if (error) return setErro(mensagemErro(error))
+      await refresh(); return onClose()
+    }
+    const { data: criado, error } = await supabase.from('assets').insert(row).select('id').single()
+    if (error) { setOcupado(false); return setErro(mensagemErro(error)) }
+    if (aplicado && aplicado > 0) {
+      const { error: e2 } = await supabase.from('investment_transactions').insert({
+        household_id: household!.id, asset_id: (criado as { id: string }).id, kind: 'aporte', occurred_on: dataAplicacao,
+        ref_month: dataAplicacao.slice(0, 7) + '-01', amount_cents: aplicado, fees_cents: 0,
+        quantity: porQtd ? qtdInicial : null,
+        unit_price: porQtd && qtdInicial && row.currency === 'BRL' ? Math.round((aplicado / 100 / qtdInicial) * 1e8) / 1e8 : null,
+      })
+      if (e2) { setOcupado(false); await refresh(); return setErro(`Ativo criado, mas a aplicação não foi lançada: ${mensagemErro(e2)}. Lance em "Aporte / resgate".`) }
+    }
     setOcupado(false)
-    if (error) return setErro(mensagemErro(error))
     await refresh(); onClose()
   }
 
@@ -104,6 +126,18 @@ export function AtivoModal({ inicial, onClose }: { inicial: Partial<Asset>; onCl
             value={a.current_price ?? ''} onChange={(e) => set({ current_price: e.target.value === '' ? null : Number(e.target.value) })} />
         ) : (
           <MoneyInput label="Valor atual (pelo extrato)" hint="Opcional. Sem ele, o app usa o valor aplicado." value={a.current_value_cents ?? null} onChange={(v) => set({ current_value_cents: v })} />
+        )}
+        {novo && (
+          <fieldset className="space-y-3 rounded-xl bg-brand-50 p-3 dark:bg-brand-800/10" data-testid="aplicacao-inicial">
+            <legend className="sr-only">Aplicação inicial</legend>
+            <p className="text-sm font-medium">Quanto você aplicou?</p>
+            <div className="grid grid-cols-2 gap-3">
+              <MoneyInput label="Valor aplicado (R$)" value={aplicado} onChange={setAplicado} />
+              {!RF.includes(classe) && <Input label="Data da aplicação" type="date" value={dataAplicacao} onChange={(e) => set({ applied_on: e.target.value || null })} />}
+              {porQtd && <Input label="Quantidade comprada" type="number" step="0.00000001" min={0} inputMode="decimal" value={qtdInicial ?? ''} onChange={(e) => setQtdInicial(e.target.value === '' ? null : Number(e.target.value))} />}
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400">Entra como aporte e aparece na <strong>Divisão da renda</strong> (Liberdade Financeira, ou Metas se o ativo for de um objetivo) no mês da aplicação. Deixe em branco se for um investimento antigo que você só está cadastrando.</p>
+          </fieldset>
         )}
         <Switch label="Faz parte da reserva de emergência" checked={!!a.is_emergency} onChange={(v) => set({ is_emergency: v })} />
         <Input label="Observação" value={a.notes ?? ''} maxLength={1000} onChange={(e) => set({ notes: e.target.value })} />

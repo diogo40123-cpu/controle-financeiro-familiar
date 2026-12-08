@@ -60,6 +60,9 @@ export default function Inicio() {
   const { data: hs } = useHouseholdSettings()
   const patrimonio = filterByView(assets).filter((a) => !a.archived).reduce((s, a) => s + posicao(a, movs, hs?.usd_brl ? Number(hs.usd_brl) : null).valorAtualCents, 0)
 
+  const mesAtual = format(hoje, 'yyyy-MM')
+  const investidoMes = filterByView(movs).filter((m) => m.kind === 'aporte' && m.occurred_on.startsWith(mesAtual)).reduce((s, m) => s + m.amount_cents + m.fees_cents, 0)
+
   const lista = filterByView(txs ?? [])
   // Na visão da família, soma também os gastos pessoais ocultos do cônjuge (só o total)
   const ini = format(startOfMonth(hoje), 'yyyy-MM-dd'), fim = format(endOfMonth(hoje), 'yyyy-MM-dd')
@@ -98,7 +101,7 @@ export default function Inicio() {
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link to="/saude-financeira"><Resumo titulo="Saúde financeira" valor={diag.carregando ? '…' : `${diag.nota.nota}/100`} /></Link>
-        <Link to="/investimentos"><Resumo titulo="Patrimônio investido" valor={formatBRL(patrimonio)} /></Link>
+        <Link to="/investimentos"><Resumo titulo="Patrimônio investido" valor={formatBRL(patrimonio)} sub={`Investido este mês: ${formatBRL(investidoMes)}`} /></Link>
         <Link to="/cartoes"><Resumo titulo="Faturas em aberto" valor={formatBRL(faturasAbertas.reduce((s, f) => s + f.total_cents, 0))} /></Link>
         <Link to="/contas"><Resumo titulo="Contas a pagar (7 dias)" valor={formatBRL(proximas.reduce((s, b) => s + b.amount_cents, 0))} /></Link>
       </div>
@@ -135,11 +138,12 @@ export default function Inicio() {
   )
 }
 
-function Resumo({ titulo, valor, icon, destaque }: { titulo: string; valor: string; icon?: React.ReactNode; destaque?: 'pos' | 'neg' }) {
+function Resumo({ titulo, valor, icon, destaque, sub }: { titulo: string; valor: string; icon?: React.ReactNode; destaque?: 'pos' | 'neg'; sub?: string }) {
   return (
     <Card>
       <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">{titulo}{icon}</div>
       <p className={`mt-2 text-2xl font-bold tabular-nums ${destaque === 'neg' ? 'text-red-600' : destaque === 'pos' ? 'text-emerald-600' : ''}`}>{valor}</p>
+      {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
     </Card>
   )
 }

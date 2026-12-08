@@ -6,6 +6,7 @@ import { supabase, mensagemErro } from '@/lib/supabase'
 import type { Member, UserSettings, ViewMode } from '@/lib/types'
 import { Alert, Button, Card, Input, Modal, PageHeader, Select, Switch } from '@/components/ui'
 import { BloqueioCard, DadosCard, NotificacoesCard } from '@/components/ConfigExtras'
+import { EmailAcesso } from '@/components/EmailAcesso'
 
 export default function Configuracoes() {
   const { household, members, me, partner, settings, updateSettings, reloadProfile, signOut } = useAuth()
@@ -80,6 +81,10 @@ export default function Configuracoes() {
                 value={nomes[m.id] ?? ''} onChange={(e) => setNomes({ ...nomes, [m.id]: e.target.value })} />
             ))}
             <Button onClick={salvarFamilia} loading={salvando}><Save className="size-4" /> Salvar nomes</Button>
+            <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+              <h3 className="text-sm font-semibold">Acesso ao app</h3>
+              {adultos.map((m) => <EmailAcesso key={m.id} membro={m} souEu={m.id === me?.id} />)}
+            </div>
           </div>
         </Card>
 
