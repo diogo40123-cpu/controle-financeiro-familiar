@@ -125,7 +125,7 @@ export function AtivoModal({ inicial, onClose }: { inicial: Partial<Asset>; onCl
             hint={['acao', 'fii', 'etf', 'bdr', 'cripto'].includes(classe) ? 'Pode deixar em branco: o app busca a cotação sozinho.' : 'Atualize pelo extrato da corretora.'}
             value={a.current_price ?? ''} onChange={(e) => set({ current_price: e.target.value === '' ? null : Number(e.target.value) })} />
         ) : (
-          <MoneyInput label="Valor atual (pelo extrato)" hint="Opcional. Sem ele, o app usa o valor aplicado." value={a.current_value_cents ?? null} onChange={(v) => set({ current_value_cents: v })} />
+          <MoneyInput label="Valor atual (pelo extrato)" hint="Opcional. Sem ele, o app usa o valor aplicado. Aportes e resgates lançados depois somam ou descontam sozinhos." value={a.current_value_cents ?? null} onChange={(v) => set({ current_value_cents: v })} />
         )}
         {novo && (
           <fieldset className="space-y-3 rounded-xl bg-brand-50 p-3 dark:bg-brand-800/10" data-testid="aplicacao-inicial">

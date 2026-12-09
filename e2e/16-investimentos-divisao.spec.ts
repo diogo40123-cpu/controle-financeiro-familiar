@@ -58,3 +58,32 @@ test('investimento cadastrado sem aplicação: aviso e "Lançar aplicação" lev
   await expect(linhaLF(page).locator('td').nth(3)).not.toHaveText(/^R\$ 0,00$/)
   expect(centavos(await linhaLF(page).locator('td').nth(3).innerText())).toBe(antes + 50000)
 })
+
+test('aporte novo num investimento com valor do extrato soma no patrimônio (sem resultado negativo)', async ({ page }) => {
+  await page.route('https://brapi.dev/**', (r) => r.fulfill({ status: 503, body: '' }))
+  await entrar(page)
+  await irPara(page, 'Investimentos')
+  await page.getByRole('button', { name: 'Ativo', exact: true }).click()
+  const d = dialogo(page)
+  await d.getByLabel('Nome').fill('Caixinha E2E')
+  await d.getByLabel('Valor atual (pelo extrato)').fill('1.000,00')
+  await d.getByLabel('Valor aplicado (R$)').fill('1.000,00')
+  await d.getByTestId('salvar-ativo').click()
+  await expect(d).toHaveCount(0)
+  const linha = page.getByTestId('tabela-ativos').locator('tr', { hasText: 'Caixinha E2E' })
+  await expect(linha).toContainText('R$ 1.000,00')
+
+  // aporte de R$ 500 depois da data do extrato (amanhã)
+  const amanha = new Date(Date.now() + 86_400_000)
+  const iso = `${amanha.getFullYear()}-${String(amanha.getMonth() + 1).padStart(2, '0')}-${String(amanha.getDate()).padStart(2, '0')}`
+  await page.getByRole('button', { name: 'Aporte / resgate' }).click()
+  await dialogo(page).getByLabel('Ativo').selectOption({ label: 'Caixinha E2E' })
+  await dialogo(page).getByLabel('Data').fill(iso)
+  await dialogo(page).getByLabel('Valor aplicado (R$)').fill('500,00')
+  await dialogo(page).getByTestId('salvar-movimento').click()
+  await expect(dialogo(page)).toHaveCount(0)
+  // aplicado e valor atual sobem juntos: R$ 1.500,00 nas duas colunas, rentabilidade 0
+  await expect(linha.locator('td').nth(2)).toHaveText('R$ 1.500,00')
+  await expect(linha.locator('td').nth(3)).toHaveText('R$ 1.500,00')
+  await expect(linha).not.toContainText('▼')
+})

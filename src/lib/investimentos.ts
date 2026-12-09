@@ -29,8 +29,21 @@ export interface Posicao {
 }
 
 /** Valor atual do ativo em centavos de R$. */
-function valorAtual(a: Asset, quantidade: number | null, custo: number, usd: number | null): { v: number; estimado: boolean } {
-  if (a.current_value_cents != null) return { v: a.current_value_cents, estimado: false }
+/** Data (AAAA-MM-DD, horário local) de um instante ISO. */
+const diaLocal = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+/**
+ * Aportes e resgates DEPOIS da data do valor informado pelo extrato ainda não estão nele:
+ * entram somando (aporte) ou subtraindo (resgate). Os do mesmo dia ou antes já estão no extrato.
+ */
+function movimentoDepoisDoExtrato(a: Asset, movs: InvTx[]) {
+  if (!a.value_updated_at) return 0
+  const dia = diaLocal(a.value_updated_at)
+  return movs.filter((m) => m.occurred_on > dia).reduce((s, m) => s + (m.kind === 'aporte' ? m.amount_cents : m.kind === 'resgate' ? -m.amount_cents : 0), 0)
+}
+
+function valorAtual(a: Asset, quantidade: number | null, custo: number, usd: number | null, movs: InvTx[] = []): { v: number; estimado: boolean } {
+  if (a.current_value_cents != null) return { v: Math.max(a.current_value_cents + movimentoDepoisDoExtrato(a, movs), 0), estimado: false }
   if (quantidade != null && a.current_price != null) {
     const moeda = a.currency === 'USD' ? (usd ?? 0) : 1
     if (a.currency === 'USD' && !usd) return { v: custo, estimado: true }
@@ -61,7 +74,7 @@ export function posicao(a: Asset, movs: InvTx[], usd: number | null): Posicao {
   }
   custo = Math.round(custo)
   const quantidade = usaQtd ? Math.max(qtd, 0) : null
-  const { v, estimado } = valorAtual(a, quantidade, custo, usd)
+  const { v, estimado } = valorAtual(a, quantidade, custo, usd, ord)
   const fx = a.currency === 'USD' ? (usd ?? 1) : 1
   const precoMedio = quantidade ? custo / 100 / quantidade / (a.currency === 'USD' ? fx : 1) : null
   const resultado = v + resgatado + proventos - aportado

@@ -106,3 +106,26 @@ describe('financas', () => {
     expect(valorReal(110, 10, 12)).toBeCloseTo(100)
   })
 })
+
+describe('valor pelo extrato + movimentos depois dele', () => {
+  const caixinha = asset({ asset_class: 'renda_fixa', current_value_cents: 824200, value_updated_at: '2026-12-05T14:29:22Z' })
+  it('aporte depois da data do extrato soma no valor atual (resultado não fica negativo)', () => {
+    const p = posicao(caixinha, [mov({ occurred_on: '2026-12-05', amount_cents: 824200 }), mov({ occurred_on: '2026-12-09', amount_cents: 100000 })], null)
+    expect(p.valorAtualCents).toBe(924200)
+    expect(p.custoCents).toBe(924200)
+    expect(p.resultadoCents).toBe(0)
+  })
+  it('aporte no mesmo dia ou antes do extrato já está no valor', () => {
+    const p = posicao(caixinha, [mov({ occurred_on: '2026-12-01', amount_cents: 500000 }), mov({ occurred_on: '2026-12-05', amount_cents: 324200 })], null)
+    expect(p.valorAtualCents).toBe(824200)
+  })
+  it('resgate depois do extrato subtrai', () => {
+    const p = posicao(caixinha, [mov({ occurred_on: '2026-12-05', amount_cents: 824200 }), mov({ kind: 'resgate', occurred_on: '2026-12-10', amount_cents: 200000 })], null)
+    expect(p.valorAtualCents).toBe(624200)
+  })
+  it('novo extrato informado depois do aporte: vale só o extrato', () => {
+    const p = posicao({ ...caixinha, current_value_cents: 930000, value_updated_at: '2026-12-15T10:00:00Z' }, [mov({ occurred_on: '2026-12-05', amount_cents: 824200 }), mov({ occurred_on: '2026-12-09', amount_cents: 100000 })], null)
+    expect(p.valorAtualCents).toBe(930000)
+    expect(p.resultadoCents).toBe(5800)
+  })
+})
